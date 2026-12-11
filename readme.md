@@ -13,7 +13,9 @@ feat/voorNaam-newsllm (push) /voorNaam (nieuw mapje)
 I voted (share on socials!!!)
 
 ## Readme.md: hier mag je wel gezamelijk aan toevoegen: onder deze lijn...
-
+- fix youtube link
+- i18n voor translations
+- user can link naar artikel sturen die wordt classifieerd
 
 
 
