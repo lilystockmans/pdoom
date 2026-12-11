@@ -1084,14 +1084,6 @@
     .lily-off { opacity: .55; }
     .lily-conf { font-variant-numeric: tabular-nums; }
     .lily-more { margin-top: 12px; }
-    .lily-paste textarea { width: 100%; min-height: 120px; font: inherit; font-size: 14.5px; padding: 12px 14px; border: 1px solid var(--color-basic-6); border-radius: 12px; resize: vertical; }
-    .lily-paste textarea:focus { outline: 2px solid var(--color-accent-1); outline-offset: 1px; }
-    .lily-paste .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-    .lily-status { font-size: 13.5px; color: var(--color-basic-5); }
-    .lily-status.err { color: var(--color-accent-2); }
-    .lily-runs { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 10px; }
-    .lily-runs th, .lily-runs td { border-top: 1px solid var(--color-basic-7); padding: 6px 8px; text-align: left; }
-    .lily-runs tr.median td { font-weight: 700; border-top: 2px solid var(--color-basic-6); }
   </style>
 </head>
 <body>
@@ -1612,20 +1604,6 @@
           </div>
           <div id="lilyList" class="lily-list"></div>
           <div class="lily-more"><button id="lilyMore" class="btn-pill-outline hidden">Toon meer</button></div>
-        </div>
-
-        <div class="white-card lily-paste" style="margin-top:18px;">
-          <div class="section-eyebrow">Probeer zelf: classificeer een bericht</div>
-          <p style="font-size:14px; color:var(--color-basic-5); margin:8px 0 10px;">
-            Plak een titel of de tekst van een artikel. De pagina vraagt de LLM (Pollinations, gratis, zonder sleutel) 3 keer om een oordeel.
-            De gratis versie geeft 1 antwoord per 45 seconden, dus dit duurt ongeveer 1,5 tot 2 minuten.
-          </p>
-          <textarea id="lilyInput" maxlength="4000" placeholder="Bv. 'EU AI Office starts first binding audit of a frontier model'"></textarea>
-          <div class="row">
-            <button id="lilyGo" class="btn-pill">Classificeer (3 runs)</button>
-            <span id="lilyStatus" class="lily-status" role="status" aria-live="polite"></span>
-          </div>
-          <div id="lilyResult"></div>
         </div>
       </div>
     </section>
@@ -2540,7 +2518,6 @@
 
   <!-- ===== Lily tab: data from the daily script, and the tab's own code ===== -->
   <script src="data/articles.js"></script>
-  <script src="data/prompt.js"></script>
   <script>
   (function () {
     const THEME_NAMES = {
@@ -2608,102 +2585,6 @@
       document.getElementById("lilyMore").classList.toggle("hidden", items.length <= shown);
     }
 
-    // ---------- paste box: 3 runs in the browser ----------
-    const POLL_URL = "https://text.pollinations.ai/openai";
-    const PAUSE_MS = 47000; // free tier: 1 answer per 45 seconds
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const status = (msg, err) => { const el = document.getElementById("lilyStatus"); el.textContent = msg; el.classList.toggle("err", !!err); };
-
-    async function waitWithCountdown(ms, label) {
-      const end = Date.now() + ms;
-      while (Date.now() < end) { status(`${label} over ${Math.ceil((end - Date.now()) / 1000)} s...`); await sleep(1000); }
-    }
-
-    function validItem(it) {
-      return it && typeof it.is_relevant === "boolean" && THEME_NAMES[it.primary_theme] && it.scores &&
-        DRIVERS.every((d) => Number.isInteger(it.scores[d]) && it.scores[d] >= -2 && it.scores[d] <= 2);
-    }
-
-    async function oneRun(text, run) {
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        status(`Run ${run} van 3: wachten op de LLM...`);
-        try {
-          const res = await fetch(POLL_URL, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              model: "openai-fast", seed: Math.floor(Math.random() * 1e6) + run, temperature: 0.7,
-              response_format: { type: "json_object" },
-              messages: [{ role: "system", content: window.PDOOM_PROMPT.system },
-                         { role: "user", content: `1) Title/text: ${text}\n   Publisher: pasted by a visitor` }],
-            }),
-          });
-          const txt = await res.text();
-          if (!res.ok) {
-            const m = txt.match(/Retry after (\d+)s/i);
-            await waitWithCountdown(((m ? Number(m[1]) : 45) + 2) * 1000, `Gratis limiet bereikt. Run ${run} opnieuw`);
-            continue;
-          }
-          const item = JSON.parse(JSON.parse(txt).choices[0].message.content).items?.[0];
-          if (validItem(item)) return item;
-        } catch (e) { /* network or JSON problem: try again */ }
-        await waitWithCountdown(PAUSE_MS, `Ongeldig antwoord. Run ${run} opnieuw`);
-      }
-      return null;
-    }
-
-    // Same rules as scripts/classify.mjs (spec: architecture section 5).
-    function combine(runs) {
-      const median = (xs) => [...xs].sort((a, b) => a - b)[1];
-      const agree = ([a, b, c]) => (a === b && b === c ? 1 : (a === b || b === c || a === c) && Math.max(a, b, c) - Math.min(a, b, c) <= 1 ? 0.67 : 0.33);
-      const scores = {}, agreement = {};
-      DRIVERS.forEach((d) => { const xs = runs.map((r) => r.scores[d]); scores[d] = median(xs); agreement[d] = agree(xs); });
-      const moved = DRIVERS.filter((d) => runs.some((r) => r.scores[d] !== 0));
-      const confidence = moved.length ? Math.round(moved.reduce((s, d) => s + agreement[d], 0) / moved.length * 100) / 100 : 1;
-      const dist = (r) => DRIVERS.reduce((s, d) => s + Math.abs(r.scores[d] - scores[d]), 0);
-      const closest = [...runs].sort((a, b) => dist(a) - dist(b))[0];
-      const count = {}; runs.forEach((r) => (count[r.primary_theme] = (count[r.primary_theme] || 0) + 1));
-      const top = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
-      return {
-        is_relevant: runs.filter((r) => r.is_relevant).length >= 2,
-        primary_theme: top[1] >= 2 ? top[0] : closest.primary_theme,
-        scores, confidence, rationale_nl: closest.rationale_nl,
-      };
-    }
-
-    function showResult(runs, final) {
-      const row = (label, r, cls = "") => `<tr class="${cls}"><td>${label}</td><td>${r.is_relevant ? "ja" : "nee"}</td><td>${esc(THEME_NAMES[r.primary_theme])}</td>${DRIVERS.map((d) => `<td>${sign(r.scores[d])}</td>`).join("")}</tr>`;
-      document.getElementById("lilyResult").innerHTML = `
-        <div class="event-item" style="border-top:1px solid var(--color-basic-7); margin-top:14px; padding-top:14px;">
-          <div>
-            <div><span class="lily-theme">${esc(THEME_NAMES[final.primary_theme])}</span>${final.is_relevant ? "" : `<span class="tag muted">niet relevant</span>`}</div>
-            <div class="event-meta mono">Zekerheid: ${final.confidence.toFixed(2)} · promptversie ${esc(window.PDOOM_PROMPT.version)}</div>
-            <div class="event-rationale">${esc(final.rationale_nl)}</div>
-          </div>
-          <div class="tag-row">${tags(final.scores)}</div>
-        </div>
-        <table class="lily-runs"><tr><th></th><th>Relevant</th><th>Thema</th>${DRIVERS.map((d) => `<th>${d}</th>`).join("")}</tr>
-          ${runs.map((r, i) => row(`Run ${i + 1}`, r)).join("")}${row("Mediaan", final, "median")}</table>`;
-    }
-
-    async function classifyPasted() {
-      const text = document.getElementById("lilyInput").value.trim();
-      const btn = document.getElementById("lilyGo");
-      if (text.length < 10) { status("Plak eerst een titel of tekst (minstens 10 tekens).", true); return; }
-      if (!window.PDOOM_PROMPT) { status("prompt.js ontbreekt. Draai het classify-script één keer.", true); return; }
-      btn.disabled = true;
-      document.getElementById("lilyResult").innerHTML = "";
-      const runs = [];
-      for (let run = 1; run <= 3; run++) {
-        if (run > 1) await waitWithCountdown(PAUSE_MS, `Run ${run} van 3 start`);
-        const item = await oneRun(text.slice(0, 4000), run);
-        if (!item) { status("De LLM antwoordt nu niet (gratis limiet of storing). Probeer het later opnieuw.", true); btn.disabled = false; return; }
-        runs.push(item);
-      }
-      showResult(runs, combine(runs));
-      status("Klaar: 3 runs, mediaan hieronder.");
-      btn.disabled = false;
-    }
-
     // ---------- wiring ----------
     let ready = false;
     window.renderLily = function () {
@@ -2713,7 +2594,6 @@
         ["lilySearch", "lilyTheme", "lilyRelevant"].forEach((id) =>
           document.getElementById(id).addEventListener(id === "lilySearch" ? "input" : "change", () => { shown = PAGE; renderList(); }));
         document.getElementById("lilyMore").addEventListener("click", () => { shown += PAGE; renderList(); });
-        document.getElementById("lilyGo").addEventListener("click", classifyPasted);
         ready = true;
       }
       renderStats();
