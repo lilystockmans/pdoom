@@ -55,7 +55,12 @@
     },
     {
       "name": "5-schedule",
-      "status": "next"
+      "status": "template done; not active",
+      "outputs": [
+        "schedule/lily-news.yml"
+      ],
+      "result": "Template written (checkout v7, setup-node v7, Node 24, daily 05:00 UTC + manual start, 45 min limit). YAML checked. Commit step tested against a fake remote: saves new data, rebases when the branch moved, skips when nothing changed.",
+      "next_step": "With Lily's OK: create fork lilystockmans/pdoom, push feat/Lily-llm-news, put the template on the fork's main as .github/workflows/lily-news.yml, Lily enables Actions on the fork, start one run by hand and check it."
     },
     {
       "name": "6-source-suggestions",
@@ -72,6 +77,7 @@
     "The '.md' and '.txt' file guard hook blocks prompt files; the prompt lives in config/prompt-v1.mjs.",
     "Many articles are copies of the same event (e.g. 12 about one Google engineer resigning, 10 about one cyberattack). Without event clustering (spec step 4) they fill the LLM's daily capacity and count the same event many times.",
     "LLM accuracy is not measured: the hand-check scoring was skipped, so success criterion 3 is open.",
-    "Pollinations requires a Cloudflare Turnstile token for requests from a web page (403). Script requests from Node are not affected. Bypassing the bot check is not an option."
+    "Pollinations requires a Cloudflare Turnstile token for requests from a web page (403). Script requests from Node are not affected. Bypassing the bot check is not an option.",
+    "Once the schedule runs, do not commit Lily/data/ by hand on the same branch: a clash there makes the daily push fail."
   ]
 }
