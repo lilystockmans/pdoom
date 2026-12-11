@@ -1,0 +1,25 @@
+{
+  "project": "p-doom.be LLM news classification (Lily)",
+  "plan": "/Users/lily/.claude/plans/jiggly-prancing-otter-of-64fb3189-215b-44a3-bf3a-65bb59f2b410.md",
+  "branch": "feat/Lily-llm-news",
+  "updated": "2026-12-11",
+  "phases": [
+    {
+      "name": "1-fetch",
+      "status": "done",
+      "inputs": ["config/themes.json", "config/sources.json"],
+      "outputs": ["scripts/fetch.mjs", "data/raw-articles.json"],
+      "result": "153 found, 60 too old, 5 duplicates, 88 kept (13 arXiv, 75 Google News). 0 errors. 35 seconds."
+    },
+    { "name": "2-classify", "status": "next", "inputs": ["data/raw-articles.json"], "outputs": ["scripts/classify.mjs", "data/articles.js", "data/queue.json"] },
+    { "name": "3-hand-check", "status": "pending" },
+    { "name": "4-page", "status": "pending" },
+    { "name": "5-schedule", "status": "pending" },
+    { "name": "6-source-suggestions", "status": "pending" }
+  ],
+  "known_issues": [
+    "Google News items have a title only, no article text, so the LLM classifies them on title + publisher.",
+    "71 of 75 news items come from publishers not on the weight list (weight 0.2). Phase 6 suggests which to add.",
+    "arXiv lists papers with a delay, so the 2-day window drops many papers."
+  ]
+}
