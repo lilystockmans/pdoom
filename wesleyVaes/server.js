@@ -18,6 +18,75 @@ var MIME_TYPES = {
   ".ico": "image/x-icon"
 };
 
+// ---------- Optional .env Loader & Key Helpers ----------
+
+// Loads key=value pairs from optional .env without overwriting existing process.env vars.
+function loadEnvFile(envPath) {
+  try {
+    if (!fs.existsSync(envPath)) {
+      return;
+    }
+    var raw = fs.readFileSync(envPath, "utf8");
+    var lines = raw.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i += 1) {
+      var line = lines[i].trim();
+      if (!line || line.charAt(0) === "#") {
+        continue;
+      }
+      if (line.indexOf("export ") === 0) {
+        line = line.slice(7).trim();
+      }
+      var eqIdx = line.indexOf("=");
+      if (eqIdx <= 0) {
+        continue;
+      }
+      var key = line.slice(0, eqIdx).trim();
+      var val = line.slice(eqIdx + 1).trim();
+      if (
+        (val.charAt(0) === "\"" && val.charAt(val.length - 1) === "\"") ||
+        (val.charAt(0) === "'" && val.charAt(val.length - 1) === "'")
+      ) {
+        val = val.slice(1, -1);
+      }
+      if (key && process.env[key] === undefined) {
+        process.env[key] = val;
+      }
+    }
+  } catch (_err) {
+    // negeer onleesbare optionele .env
+  }
+}
+
+loadEnvFile(path.join(__dirname, ".env"));
+
+function readNonEmptyString(val) {
+  return typeof val === "string" && val.trim().length > 0 ? val.trim() : undefined;
+}
+
+// Resolves Gemini/OpenAI keys from body > request headers > server environment.
+function resolveLlmKeys(req, body) {
+  var headers = (req && req.headers) || {};
+  var bodyObj = body && typeof body === "object" && !Array.isArray(body) ? body : {};
+
+  var geminiKey =
+    readNonEmptyString(bodyObj.geminiApiKey) ||
+    readNonEmptyString(headers["x-gemini-api-key"]) ||
+    readNonEmptyString(process.env.GEMINI_API_KEY);
+
+  var openaiKey =
+    readNonEmptyString(bodyObj.openaiApiKey) ||
+    readNonEmptyString(headers["x-openai-api-key"]) ||
+    readNonEmptyString(process.env.OPENAI_API_KEY);
+
+  var singleKey = readNonEmptyString(bodyObj.apiKey);
+
+  return {
+    geminiApiKey: geminiKey,
+    openaiApiKey: openaiKey,
+    apiKey: singleKey
+  };
+}
+
 // ---------- HTTP Response & Body Helpers ----------
 
 function sendJson(res, statusCode, payload) {
@@ -26,7 +95,7 @@ function sendJson(res, statusCode, payload) {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type"
+    "Access-Control-Allow-Headers": "Content-Type, X-Gemini-Api-Key, X-OpenAI-Api-Key"
   });
   res.end(body);
 }
@@ -39,7 +108,7 @@ function sendText(res, statusCode, contentType, text) {
 }
 
 // Reads and parses a JSON request body up to 1 MB, rejecting invalid JSON with status 400.
-function readJsonBody(req) {
+function readJsonBody(req, allowEmpty) {
   return new Promise(function (resolve, reject) {
     var chunks = [];
     var totalBytes = 0;
@@ -67,6 +136,10 @@ function readJsonBody(req) {
       }
       var raw = Buffer.concat(chunks).toString("utf8").trim();
       if (!raw) {
+        if (allowEmpty) {
+          resolve({});
+          return;
+        }
         var emptyErr = new Error("Lege JSON-body");
         emptyErr.statusCode = 400;
         reject(emptyErr);
@@ -150,6 +223,7 @@ function serveStatic(req, res, staticRoot) {
 function createServer(options) {
   var opts = options || {};
   var staticRoot = path.resolve(opts.staticRoot || __dirname);
+  var fetchImpl = typeof opts.fetchImpl === "function" ? opts.fetchImpl : undefined;
   var engine = opts.engine;
 
   if (!engine) {
@@ -174,7 +248,7 @@ function createServer(options) {
         res.writeHead(204, {
           "Access-Control-Allow-Origin": "*",
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type"
+          "Access-Control-Allow-Headers": "Content-Type, X-Gemini-Api-Key, X-OpenAI-Api-Key"
         });
         res.end();
         return;
@@ -186,6 +260,46 @@ function createServer(options) {
           var theme = urlObj.searchParams.get("theme") || "all";
           var driver = urlObj.searchParams.get("driver") || "all";
           var period = urlObj.searchParams.get("period") || "all";
+          var liveParam = (urlObj.searchParams.get("live") || "").toLowerCase();
+
+          if (liveParam === "1" || liveParam === "true") {
+            var rawSources = urlObj.searchParams.get("sources") || "";
+            var sourcesList = rawSources
+              ? rawSources.split(",").map(function (s) { return s.trim(); }).filter(Boolean)
+              : undefined;
+            var rawLimit = Number(urlObj.searchParams.get("limit"));
+            var limitVal = Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : undefined;
+            var modeParam = urlObj.searchParams.get("mode") || "auto";
+            var providerParam = urlObj.searchParams.get("provider") || undefined;
+            var eventKeys = resolveLlmKeys(req, null);
+
+            var ingestResult = await engine.ingestLiveNews({
+              q: q,
+              theme: theme === "all" ? undefined : theme,
+              sources: sourcesList,
+              limit: limitVal,
+              mode: modeParam,
+              provider: providerParam,
+              geminiApiKey: eventKeys.geminiApiKey,
+              openaiApiKey: eventKeys.openaiApiKey,
+              commit: true,
+              fetchImpl: fetchImpl
+            });
+
+            var eventsResp = engine.getEvents({ q: q, theme: theme, driver: driver, period: period });
+            eventsResp.meta.live_fetch = {
+              fetched_articles: ingestResult.live_fetch ? ingestResult.live_fetch.fetched_articles : 0,
+              new_or_updated_events: Array.isArray(ingestResult.events) ? ingestResult.events.length : 0,
+              source_statuses: ingestResult.live_fetch ? ingestResult.live_fetch.source_statuses : [],
+              llm_provider_used: ingestResult.llm_provider_used || null,
+              llm_model_used: ingestResult.llm_model_used || null,
+              llm_fallback_reason: ingestResult.llm_fallback_reason || null,
+              fetched_at: ingestResult.live_fetch ? ingestResult.live_fetch.fetched_at : null
+            };
+            sendJson(res, 200, eventsResp);
+            return;
+          }
+
           sendJson(res, 200, engine.getEvents({ q: q, theme: theme, driver: driver, period: period }));
           return;
         }
@@ -205,15 +319,56 @@ function createServer(options) {
           return;
         }
 
+        if (method === "GET" && pathname === "/api/config") {
+          var baseConfig = typeof engine.getConfig === "function"
+            ? engine.getConfig()
+            : { live_sources: [], default_models: { gemini: "gemini-2.5-flash", openai: "gpt-4o-mini" } };
+          sendJson(res, 200, {
+            has_server_gemini_key: Boolean(readNonEmptyString(process.env.GEMINI_API_KEY)),
+            has_server_openai_key: Boolean(readNonEmptyString(process.env.OPENAI_API_KEY)),
+            live_sources: baseConfig.live_sources,
+            default_models: baseConfig.default_models
+          });
+          return;
+        }
+
         if (method === "POST" && pathname === "/api/votes") {
           var voteBody = await readJsonBody(req);
           sendJson(res, 200, engine.postVote(voteBody));
           return;
         }
 
+        if (method === "POST" && pathname === "/api/pipeline/ingest") {
+          var ingestBody = await readJsonBody(req, true);
+          if (!ingestBody || typeof ingestBody !== "object" || Array.isArray(ingestBody)) {
+            sendJson(res, 400, { error: "Ongeldige ingest-payload: JSON-object vereist" });
+            return;
+          }
+          var ingestKeys = resolveLlmKeys(req, ingestBody);
+          var ingestPayload = Object.assign({}, ingestBody, {
+            geminiApiKey: ingestKeys.geminiApiKey,
+            openaiApiKey: ingestKeys.openaiApiKey,
+            apiKey: ingestKeys.apiKey,
+            fetchImpl: fetchImpl
+          });
+          var liveIngestRes = await engine.ingestLiveNews(ingestPayload);
+          sendJson(res, 200, liveIngestRes);
+          return;
+        }
+
         if (method === "POST" && pathname === "/api/pipeline/classify") {
           var pipelineBody = await readJsonBody(req);
-          var pipelineResult = await engine.classifyArticles(pipelineBody);
+          var reqMode = pipelineBody && typeof pipelineBody.mode === "string" ? pipelineBody.mode : "simulator";
+          var classifyPayload = Object.assign({}, pipelineBody, { fetchImpl: fetchImpl });
+
+          if (reqMode === "auto" || reqMode === "live" || reqMode === "gemini" || reqMode === "openai") {
+            var classifyKeys = resolveLlmKeys(req, pipelineBody);
+            classifyPayload.geminiApiKey = classifyKeys.geminiApiKey;
+            classifyPayload.openaiApiKey = classifyKeys.openaiApiKey;
+            classifyPayload.apiKey = classifyKeys.apiKey;
+          }
+
+          var pipelineResult = await engine.classifyArticles(classifyPayload);
           sendJson(res, 200, pipelineResult);
           return;
         }
