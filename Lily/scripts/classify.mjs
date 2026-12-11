@@ -211,7 +211,9 @@ async function main() {
 
   // Best sources and newest first.
   queue.pending.sort((a, b) => b.source_weight - a.source_weight || Date.parse(b.published) - Date.parse(a.published));
-  const todo = queue.pending.slice(0, CFG.maxPerRun);
+  // ONLY_IDS="id1,id2" classifies just those queued articles (used for the hand-check set).
+  const onlyIds = env.ONLY_IDS ? new Set(env.ONLY_IDS.split(",").map((s) => s.trim())) : null;
+  const todo = (onlyIds ? queue.pending.filter((a) => onlyIds.has(a.id)) : queue.pending).slice(0, CFG.maxPerRun);
   log(`Queue: ${queue.pending.length} waiting, classifying ${todo.length} now (${Math.ceil(todo.length / CFG.batchSize)} batches x ${CFG.runs} runs).`);
 
   let calls = 0, failedCalls = 0;
