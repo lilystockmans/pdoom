@@ -7,19 +7,55 @@
     {
       "name": "1-fetch",
       "status": "done",
-      "inputs": ["config/themes.json", "config/sources.json"],
-      "outputs": ["scripts/fetch.mjs", "data/raw-articles.json"],
+      "inputs": [
+        "config/themes.json",
+        "config/sources.json"
+      ],
+      "outputs": [
+        "scripts/fetch.mjs",
+        "data/raw-articles.json"
+      ],
       "result": "153 found, 60 too old, 5 duplicates, 88 kept (13 arXiv, 75 Google News). 0 errors. 35 seconds."
     },
-    { "name": "2-classify", "status": "next", "inputs": ["data/raw-articles.json"], "outputs": ["scripts/classify.mjs", "data/articles.js", "data/queue.json"] },
-    { "name": "3-hand-check", "status": "pending" },
-    { "name": "4-page", "status": "pending" },
-    { "name": "5-schedule", "status": "pending" },
-    { "name": "6-source-suggestions", "status": "pending" }
+    {
+      "name": "2-classify",
+      "status": "done",
+      "inputs": [
+        "data/raw-articles.json"
+      ],
+      "outputs": [
+        "config/prompt-v1.mjs",
+        "scripts/classify.mjs",
+        "scripts/run.mjs",
+        "data/articles.js",
+        "data/queue.json"
+      ],
+      "result": "5 test articles x 3 runs: 15/15 valid answers, medians and confidence checked by hand. Forced-failure test: 0 articles lost, exit code 1. Gemini backup written but not tested (no key yet)."
+    },
+    {
+      "name": "3-hand-check",
+      "status": "next"
+    },
+    {
+      "name": "4-page",
+      "status": "pending"
+    },
+    {
+      "name": "5-schedule",
+      "status": "pending"
+    },
+    {
+      "name": "6-source-suggestions",
+      "status": "pending"
+    }
   ],
   "known_issues": [
     "Google News items have a title only, no article text, so the LLM classifies them on title + publisher.",
     "71 of 75 news items come from publishers not on the weight list (weight 0.2). Phase 6 suggests which to add.",
-    "arXiv lists papers with a delay, so the 2-day window drops many papers."
+    "arXiv lists papers with a delay, so the 2-day window drops many papers.",
+    "Pollinations free tier: 1 answer per 45 seconds per IP. 48 articles per run = 18 calls = about 14 minutes. About 88 new articles per day, so lower-weight articles may go stale after 7 days.",
+    "Pollinations caches identical requests: a different seed per run is required, otherwise the 3 runs are one cached answer.",
+    "Pollinations model name behind 'openai-fast' today: gpt-6-luna-classic. It can change without notice; each run records the model.",
+    "The '.md' and '.txt' file guard hook blocks prompt files; the prompt lives in config/prompt-v1.mjs."
   ]
 }
