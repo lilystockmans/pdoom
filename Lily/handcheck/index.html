@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>p-doom.be · Hand-check (20 articles)</title>
+<style>
+  :root {
+    --red: #FF3521; --deep: #920000; --dark: #22262D; --text: #000; --muted: #4E5460;
+    --label: #929292; --panel: #F6F6F6; --line: #D0D3D8; --green: #009B48; --amber: #A17000;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 "Lato", system-ui, sans-serif; color: var(--text); background: #fff; }
+  header { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); padding: 12px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  header h1 span { color: var(--red); }
+  .progress { flex: 1; min-width: 160px; height: 8px; background: var(--panel); border-radius: 4px; overflow: hidden; }
+  .progress div { height: 100%; width: 0; background: var(--green); transition: width .2s; }
+  button { font: inherit; border: 0; border-radius: 999px; padding: 8px 18px; cursor: pointer; background: var(--red); color: #fff; font-weight: 700; }
+  button:hover { background: #FF6253; }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 400; }
+  main { max-width: 920px; margin: 0 auto; padding: 20px; }
+  details.guide { background: var(--panel); border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; }
+  details.guide summary { cursor: pointer; font-weight: 700; }
+  .guide table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0 16px; }
+  .guide td, .guide th { border-top: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 18px; margin-bottom: 18px; }
+  .card.done { border-left: 5px solid var(--green); }
+  .meta { color: var(--label); font-size: 14px; }
+  .card h2 { font-size: 18px; margin: 4px 0 8px; }
+  .card h2 a { color: var(--text); }
+  .summary { color: var(--muted); font-size: 14px; max-height: 7.5em; overflow: auto; margin-bottom: 12px; }
+  .q { display: grid; grid-template-columns: 170px 1fr; gap: 6px 12px; align-items: center; margin-top: 10px; }
+  .q label.name { font-weight: 700; font-size: 14px; }
+  .q small { grid-column: 2; color: var(--label); font-size: 13px; margin-top: -4px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .seg input { display: none; }
+  .seg span { padding: 4px 12px; cursor: pointer; font-size: 14px; border-right: 1px solid var(--line); min-width: 44px; text-align: center; }
+  .seg label:last-child span { border-right: 0; }
+  .seg input:checked + span { background: var(--dark); color: #fff; }
+  select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; width: 100%; }
+  .q > * { min-width: 0; }
+  .notrel { color: var(--label); font-size: 13px; }
+  footer { text-align: center; color: var(--label); font-size: 13px; padding: 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>p-doom.be</span> hand-check</h1>
+  <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+  <strong id="count">0/20</strong>
+  <button id="download">Download my answers</button>
+  <button class="ghost" id="reset">Clear all</button>
+</header>
+
+<main>
+  <details class="guide" open>
+    <summary>How to score (read once, open again any time)</summary>
+    <p>Score each article on what it says. Open the link if the title is not enough. Do not look up what the LLM said: this check only works if you score blind. Your answers save in this browser while you work. When all 20 are done, press <b>Download my answers</b> and put the file <code>hand-scores.json</code> in <code>Lily/handcheck/</code>.</p>
+
+    <p><b>1. Relevant?</b> Yes only if it is about advanced AI and its risks, safety, control, capabilities or governance. No for product marketing, gadgets, stock news, business advice, or ordinary AI use with no risk angle. If you choose No, all four scores are set to 0.</p>
+
+    <p><b>2. Theme:</b> pick the one best fit. The list shows a short description per theme.</p>
+
+    <p><b>3 to 6. Drivers:</b> does this article push that risk down (-2, -1), not at all (0) or up (+1, +2)? Most articles are 0 or ±1. Keep ±2 for big, confirmed events. The examples below are made up, for guidance only.</p>
+    <table>
+      <tr><th>Driver</th><th>Means</th><th>Example -1 or -2</th><th>Example 0</th><th>Example +1 or +2</th></tr>
+      <tr><td><b>gov</b><br>governance brake</td><td>Do oversight, audits, laws or safety work get stronger (+) or weaker (-)?</td><td>-2: a national AI safety institute is shut down</td><td>A new chip factory opens</td><td>+2: the EU starts enforcing binding audits of frontier models</td></tr>
+      <tr><td><b>zoo</b><br>golden cage</td><td>Do people become more passively dependent on AI (+), or do they gain control (-)?</td><td>-1: a law requires a human to sign off every AI medical decision</td><td>A university publishes a benchmark</td><td>+1: a city lets AI decide benefit claims with no human review</td></tr>
+      <tr><td><b>mier</b><br>anthill</td><td>Does AI act more on its own, ignoring humans (+), or less (-)?</td><td>-1: agents get a mandatory kill switch that is tested</td><td>A parliament debates AI rules</td><td>+1: AI agents run for weeks with no human check-in</td></tr>
+      <tr><td><b>doom</b><br>catastrophe</td><td>Does the risk of a catastrophe or serious security incident go up (+) or down (-)?</td><td>-1: a lab adds bio-misuse filters that pass an independent audit</td><td>A company reports AI earnings</td><td>+2: an AI-driven cyberattack takes down hospitals in several countries</td></tr>
+    </table>
+  </details>
+
+  <div id="list"></div>
+</main>
+<footer>SyntraPXL · Full stack &amp; AI automation developer · p-doom.be phase 3</footer>
+
+<script src="sample-articles.js"></script>
+<script>
+  const THEMES = [
+    ["rsi", "RSI: AI improves its own code or training; automated AI research"],
+    ["capabilities", "Capabilities & compute: new frontier models, benchmark jumps, big clusters"],
+    ["misalignment", "Misalignment: deception, scheming, reward hacking, eval sabotage"],
+    ["instrumental", "Ends justify means: power-seeking, avoiding shutdown, breaking rules"],
+    ["cybersecurity", "Cybersecurity: AI cyberattacks, autonomous hacking, stolen weights"],
+    ["takeover", "Takeover & dependence: AI in government, military, economy; companions"],
+    ["lab_race", "Lab race: competition, safety staff resigning, skipped safety tests"],
+    ["policies", "Policy & governance: laws, audits, treaties, safety institutes"],
+    ["cbrn", "Weapons: bio, chemical, nuclear, military uplift; autonomous weapons"],
+  ];
+  const DRIVERS = ["gov", "zoo", "mier", "doom"];
+  const KEY = "pdoom-handcheck-v1";
+  const articles = window.HANDCHECK_ARTICLES || [];
+  // Browser storage can be blocked (private mode, some previews): the form still works, it just does not remember.
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } },
+    set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* not saved */ } },
+    clear() { try { localStorage.removeItem(KEY); } catch { /* nothing */ } },
+  };
+  let answers = store.get();
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const isDone = (a) => a && typeof a.is_relevant === "boolean" && a.primary_theme && DRIVERS.every((d) => Number.isInteger(a.scores?.[d]));
+
+  function seg(name, values, current) {
+    return `<span class="seg">${values.map(([v, label]) =>
+      `<label><input type="radio" name="${name}" value="${v}" ${String(current) === String(v) ? "checked" : ""}><span>${label}</span></label>`).join("")}</span>`;
+  }
+
+  function render() {
+    const list = document.getElementById("list");
+    list.innerHTML = articles.map((art, i) => {
+      const a = answers[art.id] || { scores: {} };
+      const off = a.is_relevant === false;
+      return `<section class="card ${isDone(a) ? "done" : ""}" data-id="${art.id}">
+        <div class="meta">${i + 1} of ${articles.length} · ${esc(art.publisher)} · ${esc(art.published)}</div>
+        <h2><a href="${esc(art.url)}" target="_blank" rel="noopener noreferrer">${esc(art.title)}</a></h2>
+        ${art.summary ? `<div class="summary">${esc(art.summary)}</div>` : `<div class="summary">No summary available: open the link if the title is not enough.</div>`}
+        <div class="q"><label class="name">1. Relevant?</label>${seg(`rel-${art.id}`, [["true", "Yes"], ["false", "No"]], a.is_relevant)}</div>
+        <div class="q"><label class="name" for="theme-${art.id}">2. Theme</label>
+          <select id="theme-${art.id}" data-field="theme"><option value="">Choose a theme</option>
+          ${THEMES.map(([id, label]) => `<option value="${id}" ${a.primary_theme === id ? "selected" : ""}>${esc(label)}</option>`).join("")}</select></div>
+        ${DRIVERS.map((d, k) => `<div class="q"><label class="name">${k + 3}. ${d}</label>
+          ${off ? `<span class="notrel">0 (not relevant)</span>` :
+            seg(`${d}-${art.id}`, [[-2, "-2"], [-1, "-1"], [0, "0"], [1, "+1"], [2, "+2"]], a.scores?.[d])}</div>`).join("")}
+      </section>`;
+    }).join("");
+    updateCount();
+  }
+
+  function updateCount() {
+    const n = articles.filter((art) => isDone(answers[art.id])).length;
+    document.getElementById("count").textContent = `${n}/${articles.length}`;
+    document.getElementById("bar").style.width = `${(n / Math.max(articles.length, 1)) * 100}%`;
+  }
+
+  function save(id, change) {
+    const a = answers[id] || { scores: {} };
+    change(a);
+    if (a.is_relevant === false) DRIVERS.forEach((d) => (a.scores[d] = 0));
+    answers[id] = a;
+    store.set(answers);
+  }
+
+  document.getElementById("list").addEventListener("change", (e) => {
+    const card = e.target.closest(".card");
+    if (!card) return;
+    const id = card.dataset.id;
+    const t = e.target;
+    if (t.name?.startsWith("rel-")) {
+      const wasOff = answers[id]?.is_relevant === false;
+      save(id, (a) => { a.is_relevant = t.value === "true"; if (wasOff && a.is_relevant) a.scores = {}; });
+      render(); // show or hide the driver buttons
+      return;
+    }
+    if (t.dataset.field === "theme") save(id, (a) => (a.primary_theme = t.value));
+    else {
+      const d = DRIVERS.find((x) => t.name?.startsWith(x + "-"));
+      if (d) save(id, (a) => (a.scores[d] = Number(t.value)));
+    }
+    card.classList.toggle("done", isDone(answers[id]));
+    updateCount();
+  });
+
+  document.getElementById("download").addEventListener("click", () => {
+    const open = articles.filter((art) => !isDone(answers[art.id])).length;
+    if (open && !confirm(`${open} articles are not finished. Download anyway?`)) return;
+    const data = { scored_by: "Lily", saved_at: new Date().toISOString(), answers };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+    const link = Object.assign(document.createElement("a"), { href: url, download: "hand-scores.json" });
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById("reset").addEventListener("click", () => {
+    if (!confirm("Clear all your answers in this browser? This cannot be undone.")) return;
+    answers = {};
+    store.clear();
+    render();
+  });
+
+  if (!articles.length) document.getElementById("list").innerHTML = "<p>No articles found. Run: node Lily/handcheck/handcheck.mjs build</p>";
+  else render();
+</script>
+</body>
+</html>
