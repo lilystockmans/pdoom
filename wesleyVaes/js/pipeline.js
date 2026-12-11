@@ -743,18 +743,25 @@
   // Execute 3 independent fetch() calls against Gemini or OpenAI using strict JSON schema.
   async function runLiveLlmThreeRuns(cluster, options) {
     const opts = options || {};
-    const apiKey = typeof opts.apiKey === "string" ? opts.apiKey.trim() : "";
-    if (!apiKey) {
-      throw new Error("API key ontbreekt voor live LLM-classificatie.");
-    }
-    if (typeof fetch !== "function") {
+    const fetchFn = opts.fetchImpl || globalThis.fetch;
+    if (typeof fetchFn !== "function") {
       throw new Error("fetch() is niet beschikbaar in deze runtime.");
     }
 
     let provider = typeof opts.provider === "string" ? opts.provider.trim().toLowerCase() : "";
     const model = typeof opts.model === "string" ? opts.model.trim() : "";
     if (!provider) {
-      provider = (model && model.indexOf("gemini") !== -1) ? "gemini" : "openai";
+      if (opts.geminiApiKey && !opts.openaiApiKey) provider = "gemini";
+      else if (opts.openaiApiKey && !opts.geminiApiKey) provider = "openai";
+      else provider = (model && model.indexOf("gemini") !== -1) ? "gemini" : "openai";
+    }
+
+    const rawKey = provider === "gemini"
+      ? (opts.geminiApiKey || opts.apiKey)
+      : (opts.openaiApiKey || opts.apiKey);
+    const apiKey = typeof rawKey === "string" ? rawKey.trim() : "";
+    if (!apiKey) {
+      throw new Error("API key ontbreekt voor live LLM-classificatie.");
     }
 
     const promptText = buildClusterPrompt(cluster);
@@ -780,7 +787,7 @@
           }
         };
 
-        const res = await fetch(url, {
+        const res = await fetchFn(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body)
@@ -814,7 +821,7 @@
           }
         };
 
-        const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        const res = await fetchFn("https://api.openai.com/v1/chat/completions", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -851,26 +858,125 @@
 
   // ---------- End-to-End Pipeline Orchestrator ----------
 
+  // Resolve requested mode, provider, model, and API key with auto fallback support.
+  function resolveLlmExecution(p) {
+    const mode = typeof p.mode === "string" ? p.mode.trim().toLowerCase() : "simulate";
+    const pref = typeof p.provider === "string" ? p.provider.trim().toLowerCase() : "";
+    const geminiKey = typeof p.geminiApiKey === "string" ? p.geminiApiKey.trim() : "";
+    const openaiKey = typeof p.openaiApiKey === "string" ? p.openaiApiKey.trim() : "";
+    const genericKey = typeof p.apiKey === "string" ? p.apiKey.trim() : "";
+    const geminiModel = (typeof p.geminiModel === "string" && p.geminiModel.trim()) ||
+      (pref === "gemini" || mode === "gemini" ? (p.model || "").trim() : "") ||
+      "gemini-2.5-flash";
+    const openaiModel = (typeof p.openaiModel === "string" && p.openaiModel.trim()) ||
+      (pref === "openai" || mode === "openai" ? (p.model || "").trim() : "") ||
+      "gpt-4o-mini";
+
+    if (mode === "simulator" || mode === "simulate") {
+      return {
+        provider: "simulator",
+        model: "local-deterministic-v1",
+        apiKey: "",
+        fallbackReason: null
+      };
+    }
+
+    if (mode === "gemini" || (mode === "live" && pref === "gemini")) {
+      const key = geminiKey || genericKey;
+      if (!key) throw new Error("Gemini API-key ontbreekt voor Gemini-classificatie.");
+      return { provider: "gemini", model: geminiModel, apiKey: key, fallbackReason: null };
+    }
+
+    if (mode === "openai" || (mode === "live" && pref === "openai")) {
+      const key = openaiKey || genericKey;
+      if (!key) throw new Error("OpenAI API-key ontbreekt voor OpenAI-classificatie.");
+      return { provider: "openai", model: openaiModel, apiKey: key, fallbackReason: null };
+    }
+
+    if (mode === "live") {
+      if (geminiKey) return { provider: "gemini", model: geminiModel, apiKey: geminiKey, fallbackReason: null };
+      if (openaiKey) return { provider: "openai", model: openaiModel, apiKey: openaiKey, fallbackReason: null };
+      if (genericKey) {
+        const useGemini = (p.model && p.model.indexOf("gemini") !== -1) || genericKey.indexOf("AIza") === 0;
+        return {
+          provider: useGemini ? "gemini" : "openai",
+          model: useGemini ? geminiModel : openaiModel,
+          apiKey: genericKey,
+          fallbackReason: null
+        };
+      }
+      throw new Error("API key ontbreekt voor live LLM-classificatie.");
+    }
+
+    if (mode === "auto") {
+      if (pref === "openai") {
+        if (openaiKey || genericKey) {
+          return { provider: "openai", model: openaiModel, apiKey: openaiKey || genericKey, fallbackReason: null };
+        }
+        if (geminiKey) {
+          return { provider: "gemini", model: geminiModel, apiKey: geminiKey, fallbackReason: null };
+        }
+      } else {
+        if (geminiKey) {
+          return { provider: "gemini", model: geminiModel, apiKey: geminiKey, fallbackReason: null };
+        }
+        if (openaiKey) {
+          return { provider: "openai", model: openaiModel, apiKey: openaiKey, fallbackReason: null };
+        }
+        if (genericKey) {
+          const useGemini = (p.model && p.model.indexOf("gemini") !== -1) || genericKey.indexOf("AIza") === 0;
+          return {
+            provider: useGemini ? "gemini" : "openai",
+            model: useGemini ? geminiModel : openaiModel,
+            apiKey: genericKey,
+            fallbackReason: null
+          };
+        }
+      }
+      return {
+        provider: "simulator",
+        model: "local-deterministic-v1",
+        apiKey: "",
+        fallbackReason: "Geen Gemini of OpenAI API-key geconfigureerd"
+      };
+    }
+
+    return {
+      provider: "simulator",
+      model: "local-deterministic-v1",
+      apiKey: "",
+      fallbackReason: null
+    };
+  }
+
   // Run deduplication, 72h clustering, 3-run classification, and deterministic aggregation.
   async function runClassificationPipeline(params) {
     const p = params || {};
     const articles = Array.isArray(p.articles) ? p.articles : [];
     const existingEvents = Array.isArray(p.existingEvents) ? p.existingEvents : [];
-    const mode = p.mode === "live" ? "live" : "simulate";
+    const exec = resolveLlmExecution(p);
+    const isLiveLlm = exec.provider !== "simulator";
+    const defaultMax = isLiveLlm ? 6 : 12;
+    const maxClusters = Number.isFinite(Number(p.maxClusters)) && Number(p.maxClusters) > 0
+      ? Math.floor(Number(p.maxClusters))
+      : defaultMax;
 
     const dedup = deduplicateArticles(articles);
-    const clusters = clusterArticles72h(dedup.unique, existingEvents, {
+    const allClusters = clusterArticles72h(dedup.unique, existingEvents, {
       similarityThreshold: p.similarityThreshold
     });
+    const clusters = allClusters.slice(0, maxClusters);
+    const fetchedAt = p.fetched_at || new Date().toISOString();
 
     const events = [];
     for (let i = 0; i < clusters.length; i++) {
       const cluster = clusters[i];
-      const runs = mode === "live"
+      const runs = isLiveLlm
         ? await runLiveLlmThreeRuns(cluster, {
-          provider: p.provider,
-          apiKey: p.apiKey,
-          model: p.model
+          provider: exec.provider,
+          apiKey: exec.apiKey,
+          model: exec.model,
+          fetchImpl: p.fetchImpl
         })
         : simulateThreeLlmRuns(cluster);
 
@@ -899,14 +1005,22 @@
         }
       }
 
-      events.push(aggregateThreeRuns(runs, mergedArticles, aggOpts));
+      const ev = aggregateThreeRuns(runs, mergedArticles, aggOpts);
+      if (p.markLive === true) {
+        ev.is_live = true;
+        ev.fetched_at = fetchedAt;
+      }
+      events.push(ev);
     }
 
     return {
       deduplicated_count: dedup.unique.length,
       duplicate_urls_removed: dedup.removedCount,
       clusters: clusters,
-      events: events
+      events: events,
+      llm_provider_used: exec.provider,
+      llm_model_used: exec.model,
+      llm_fallback_reason: exec.fallbackReason
     };
   }
 
