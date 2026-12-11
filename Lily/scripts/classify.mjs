@@ -1,7 +1,7 @@
 // p-doom.be news classifier (phase 2)
 // Takes new articles from data/raw-articles.json plus anything left in
 // data/queue.json, asks the LLM 3 times per article, and saves the median
-// scores and confidence to data/articles.js (read by index.html).
+// scores and confidence to data/articles.js (read by lily.html).
 // An article only leaves the queue after 3 valid answers, so a failed or
 // rate-limited call never loses an article.
 // Run: node Lily/scripts/classify.mjs
