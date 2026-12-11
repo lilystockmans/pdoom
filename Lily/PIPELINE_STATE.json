@@ -34,7 +34,7 @@
     },
     {
       "name": "3-hand-check",
-      "status": "waiting for Lily",
+      "status": "built, scoring skipped by Lily (2026-12-11)",
       "outputs": [
         "handcheck/sample.json",
         "handcheck/handcheck.mjs",
@@ -42,11 +42,11 @@
         "handcheck/sample-articles.js"
       ],
       "result": "20 articles classified by the LLM (60/60 runs valid). Form tested in browser (save, reload, 'not relevant' rule, no console errors). Compare script tested on planted differences: found all 3 and the 1 missing answer.",
-      "next_step": "Lily scores the 20 articles in Lily/handcheck/index.html, downloads hand-scores.json into Lily/handcheck/, then run: node Lily/handcheck/handcheck.mjs compare"
+      "next_step": "Optional later: score the 20 articles in Lily/handcheck/index.html, then run: node Lily/handcheck/handcheck.mjs compare"
     },
     {
       "name": "4-page",
-      "status": "pending"
+      "status": "next"
     },
     {
       "name": "5-schedule",
@@ -65,6 +65,7 @@
     "Pollinations caches identical requests: a different seed per run is required, otherwise the 3 runs are one cached answer.",
     "Pollinations model name behind 'openai-fast' today: gpt-6-luna-classic. It can change without notice; each run records the model.",
     "The '.md' and '.txt' file guard hook blocks prompt files; the prompt lives in config/prompt-v1.mjs.",
-    "Many articles are copies of the same event (e.g. 12 about one Google engineer resigning, 10 about one cyberattack). Without event clustering (spec step 4) they fill the LLM's daily capacity and count the same event many times."
+    "Many articles are copies of the same event (e.g. 12 about one Google engineer resigning, 10 about one cyberattack). Without event clustering (spec step 4) they fill the LLM's daily capacity and count the same event many times.",
+    "LLM accuracy is not measured: the hand-check scoring was skipped, so success criterion 3 is open."
   ]
 }
