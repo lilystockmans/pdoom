@@ -287,6 +287,7 @@ Wanneer een leerkracht een QR-code toont in de klas of een krant een QR-code afd
 1. **Geen harde IP-blokkade voor scholen**: we plaatsen een ondertekende, HTTP-only browser-cookie (`pdoom_voter_token`) en bewaren daarvan alleen een gehashte token (`voter_token_hash`). Per groep/campagne (`vote_group_id`) of binnen 24 uur mag dezelfde browser maar één keer stemmen (overschrijven binnen 10 minuten is toegestaan bij een tikfout).
 2. **Zachte burst-beveiliging**: het `/24` IP-prefix hash krijgt een ruime drempel (bv. max 60 stemmen per uur voor klassen), gecombineerd met een subtiele honeypot-check tegen geautomatiseerde bots.
 3. **Wiskundige bescherming (`N_0 = 50`)**: door het Bayesiaanse prior-gewicht `N_0 = 50` kan één enkele klas of kleine troll-actie de gezamenlijke index niet zomaar kapen, en blijft op de homepage de toggle **`Nieuwsmodel`** (zonder publieksstemmen) altijd met één klik beschikbaar.
+4. **Social Share & dynamische Open Graph-route (`/share/{vote}`)**: als server-side tegenhanger van de client-side `1080x1080` PNG-deelkaart genereert Laravel op `/share/{vote}` (bv. `?stem=ja` of `?stem=nee&nuance=zoo`) dynamische `og:image`-previews en metadatatags, zodat gedeelde links op WhatsApp, LinkedIn en X automatisch een passende "I VOTED"-badgekaart tonen.
 
 ---
 
