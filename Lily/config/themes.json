@@ -1,0 +1,60 @@
+{
+  "_note": "The 9 fixed themes from docs/01-specificatie-en-model.md section 3.2. Search terms come from the whiteboard (section 3). The theme a search found an article under is only a hint: the LLM picks the final theme.",
+  "language": "en",
+  "themes": [
+    {
+      "id": "rsi",
+      "name_nl": "Recursieve Zelfverbetering (RSI)",
+      "description": "AI that improves its own architecture, code or training data; automated AI research.",
+      "terms": ["recursive self-improvement", "automated AI research", "AI builds AI", "AI designing AI"]
+    },
+    {
+      "id": "capabilities",
+      "name_nl": "Capabilities & Compute",
+      "description": "New frontier models, benchmark breakthroughs, mega compute clusters.",
+      "terms": ["frontier model release", "AI benchmark breakthrough", "AI supercomputer cluster", "AGI capabilities"]
+    },
+    {
+      "id": "misalignment",
+      "name_nl": "Misalignment & Scheming",
+      "description": "Deceptive alignment, reward hacking, eval sabotage, lying agents.",
+      "terms": ["AI alignment failure", "deceptive alignment", "AI scheming", "reward hacking"]
+    },
+    {
+      "id": "instrumental",
+      "name_nl": "Doel Heiligt de Middelen",
+      "description": "Power-seeking AI, instrumental convergence, avoiding shutdown, agents breaking rules.",
+      "terms": ["power-seeking AI", "instrumental convergence", "AI agent breaks rules", "AI resists shutdown"]
+    },
+    {
+      "id": "cybersecurity",
+      "name_nl": "Cybersecurity & Gewichtendiefstal",
+      "description": "Autonomous zero-day exploits, stolen model weights, attacks on critical infrastructure.",
+      "terms": ["AI cyberattack", "autonomous hacking AI", "model weights stolen", "AI zero-day exploit"]
+    },
+    {
+      "id": "takeover",
+      "name_nl": "Machtsovername & Afhankelijkheid",
+      "description": "AI in government or military decisions, economic hollowing out, dependence on AI companions.",
+      "terms": ["AI takeover", "AI power concentration", "AI government decision making", "AI military control"]
+    },
+    {
+      "id": "lab_race",
+      "name_nl": "AI-labs Competitie",
+      "description": "Safety teams resigning, evals skipped under race pressure, open-weight leaks.",
+      "terms": ["AI race", "AI safety team resigns", "model released without safety testing", "AI lab competition"]
+    },
+    {
+      "id": "policies",
+      "name_nl": "Beleid, Audits & Governance",
+      "description": "EU AI Act enforcement, international treaties, compute governance, AI safety institute audits.",
+      "terms": ["AI regulation", "EU AI Act", "compute governance", "AI treaty", "AI executive order"]
+    },
+    {
+      "id": "cbrn",
+      "name_nl": "Biologische & Militaire Wapens",
+      "description": "CBRN uplift evaluations, autonomous weapons, lab synthesis via AI.",
+      "terms": ["AI bioweapon", "autonomous weapons", "CBRN AI evaluation", "AI chemical weapons"]
+    }
+  ]
+}
