@@ -1,0 +1,11 @@
+{
+  "_note": "Fixed source weights from docs/01-specificatie-en-model.md section 4.3. Code matches the article's domain (or a parent domain) against these lists. Unknown domains get the 'other' weight. Add publishers here only after review (see source suggestions, phase 6).",
+  "tiers": {
+    "official":        { "weight": 1.0, "domains": ["europa.eu", "aisi.gov.uk", "gov.uk", "nist.gov", "federalregister.gov", "whitehouse.gov", "un.org", "oecd.org", "belgium.be"] },
+    "paper":           { "weight": 0.9, "domains": ["arxiv.org", "nature.com", "science.org", "epoch.ai", "governance.ai", "openreview.net"] },
+    "quality_press":   { "weight": 0.8, "domains": ["reuters.com", "ft.com", "apnews.com", "bbc.com", "bbc.co.uk", "nytimes.com", "theguardian.com", "washingtonpost.com", "wsj.com", "bloomberg.com", "economist.com", "technologyreview.com", "wired.com", "theverge.com", "arstechnica.com", "axios.com", "politico.com", "politico.eu", "cnbc.com", "time.com", "tijd.be", "standaard.be", "knack.be", "vrt.be"] },
+    "blog_newsletter": { "weight": 0.5, "domains": ["safe.ai", "thezvi.substack.com", "thezvi.wordpress.com", "importai.substack.com", "jack-clark.net", "transformernews.ai", "anthropic.com", "openai.com", "deepmind.google", "blog.google", "lesswrong.com", "alignmentforum.org"] },
+    "social":          { "weight": 0.2, "domains": ["x.com", "twitter.com", "bsky.app", "linkedin.com", "reddit.com"] }
+  },
+  "other": { "tier": "other", "weight": 0.2 }
+}
