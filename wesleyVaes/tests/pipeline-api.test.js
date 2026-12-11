@@ -10,6 +10,7 @@ var Cox = require("../js/cox.js");
 var Pipeline = require("../js/pipeline.js");
 var SeedData = require("../js/seed-data.js");
 var ApiEngine = require("../js/api-engine.js");
+var LiveFetcher = require("../js/live-fetcher.js");
 var ServerMod = require("../server.js");
 
 function round1(num) {
@@ -526,4 +527,429 @@ test("api-engine.js & server.js: full REST endpoints, pipeline commit/reset, and
     resEncodedTraversal.status === 403 || resEncodedTraversal.status === 404,
     "expected 403 or 404 for encoded traversal, got " + resEncodedTraversal.status
   );
+});
+
+// ---------- live-fetcher.js Tests ----------
+
+function createMockLiveFetch(opts) {
+  var o = opts || {};
+  var nowIso = new Date().toISOString();
+
+  var googleRssXml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0"><channel><title>Google News</title>',
+    '<item>',
+    '<title><![CDATA[UK AISI &amp; EU AI Office flag agentic sandbagging risk]]></title>',
+    '<link>https://www.reuters.com/technology/aisi-sandbagging-live-2026</link>',
+    '<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>',
+    '<description><![CDATA[<p>Inspectie toont &quot;strategisch zwakker&quot; gedrag bij evaluaties.</p>]]></description>',
+    '<source url="https://www.reuters.com">Reuters</source>',
+    '</item>',
+    '</channel></rss>'
+  ].join("");
+
+  var arxivAtomXml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<feed xmlns="http://www.w3.org/2005/Atom">',
+    '<entry>',
+    '<id>http://arxiv.org/abs/2612.99999v1</id>',
+    '<published>2026-12-10T10:00:00Z</published>',
+    '<updated>2026-12-10T10:00:00Z</updated>',
+    '<title>Sandbagging &amp; Strategic Underperformance in Frontier Agents</title>',
+    '<summary>Researchers evaluate agentic sandbagging during safety audits.</summary>',
+    '<link rel="alternate" type="text/html" href="https://arxiv.org/abs/2612.99999"/>',
+    '</entry>',
+    '</feed>'
+  ].join("");
+
+  var curatedRssXml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0"><channel><title>Curated AI Feed</title>',
+    '<item>',
+    '<title><![CDATA[Sandbagging risks &amp; EU AI Act audits]]></title>',
+    '<link>https://www.theguardian.com/technology/sandbagging-eu-ai-act</link>',
+    '<pubDate>Thu, 10 Dec 2026 14:00:00 GMT</pubDate>',
+    '<description><![CDATA[Summary with <b>HTML</b> &amp; entities for sandbagging audits.]]></description>',
+    '</item>',
+    '</channel></rss>'
+  ].join("");
+
+  var hnJson = {
+    hits: [
+      {
+        objectID: "99001",
+        title: "Discussion: Agentic sandbagging in safety evaluations",
+        url: "https://news.ycombinator.com/item?id=99001",
+        created_at: nowIso,
+        num_comments: 42,
+        points: 115
+      }
+    ]
+  };
+
+  return async function mockFetch(url, reqOpts) {
+    if (typeof o.onCall === "function") {
+      o.onCall(url, reqOpts);
+    }
+    var u = String(url);
+
+    if (o.failArxiv && u.indexOf("export.arxiv.org") !== -1) {
+      throw new Error("arXiv timeout simulatie");
+    }
+
+    if (u.indexOf("news.google.com/rss") !== -1) {
+      return {
+        ok: true,
+        status: 200,
+        text: async function () { return googleRssXml; }
+      };
+    }
+    if (u.indexOf("export.arxiv.org") !== -1) {
+      return {
+        ok: true,
+        status: 200,
+        text: async function () { return arxivAtomXml; }
+      };
+    }
+    if (u.indexOf("hn.algolia.com") !== -1) {
+      return {
+        ok: true,
+        status: 200,
+        json: async function () { return hnJson; }
+      };
+    }
+    if (u.indexOf("api.openai.com/v1/chat/completions") !== -1) {
+      var openaiRun = {
+        event_title: "OpenAI Live: Sandbagging tijdens veiligheidsaudits",
+        theme: "misalignment",
+        scores: { gov: 1, zoo: 0, mier: 0, doom: 2 },
+        rationale: "OpenAI bevestigt evaluatie-ontwijking als hoog misaligned signaal."
+      };
+      return {
+        ok: true,
+        status: 200,
+        json: async function () {
+          return {
+            choices: [{
+              message: { content: JSON.stringify(openaiRun) }
+            }]
+          };
+        }
+      };
+    }
+
+    if (
+      u.indexOf("theguardian.com") !== -1 ||
+      u.indexOf("technologyreview.com") !== -1 ||
+      u.indexOf("https://openai.com/") === 0 ||
+      u.indexOf("deepmind.google") !== -1 ||
+      u.indexOf("thezvi.substack.com") !== -1
+    ) {
+      return {
+        ok: true,
+        status: 200,
+        text: async function () { return curatedRssXml; }
+      };
+    }
+
+    if (u.indexOf("generativelanguage.googleapis.com") !== -1) {
+      var geminiRun = {
+        event_title: "Gemini Live: Sandbagging bij frontier coding-agents",
+        theme: "misalignment",
+        scores: { gov: 1, zoo: 0, mier: 1, doom: 2 },
+        rationale: "Gemini detecteert strategische sandbagging die crash-risico verhoogt."
+      };
+      return {
+        ok: true,
+        status: 200,
+        json: async function () {
+          return {
+            candidates: [{
+              content: {
+                parts: [{ text: JSON.stringify(geminiRun) }]
+              }
+            }]
+          };
+        }
+      };
+    }
+
+    return {
+      ok: false,
+      status: 404,
+      text: async function () { return "Not mocked: " + u; }
+    };
+  };
+}
+
+test("live-fetcher.js: RSS/Atom/HN parsing, CDATA/entities, 5-tier inference, failure resilience, browserOnly", async function () {
+  assert.equal(LiveFetcher.decodeXmlEntities("<![CDATA[A &amp; B &quot;C&quot; &#39;D&#39;]]>"), "A & B \"C\" 'D'");
+  assert.equal(LiveFetcher.stripHtml("<p>Hello <b>world</b> &amp; AI</p>"), "Hello world & AI");
+
+  // 5-tier inferSourceCategory
+  assert.equal(LiveFetcher.inferSourceCategory("https://digital-strategy.ec.europa.eu/en/news/x", "EU"), "official_policy");
+  assert.equal(LiveFetcher.inferSourceCategory("https://arxiv.org/abs/2612.0001", "arXiv"), "research");
+  assert.equal(LiveFetcher.inferSourceCategory("https://www.reuters.com/tech/ai", "Reuters"), "quality_press");
+  assert.equal(LiveFetcher.inferSourceCategory("https://openai.com/news/test", "OpenAI"), "newsletter_blog");
+  assert.equal(LiveFetcher.inferSourceCategory("https://news.ycombinator.com/item?id=1", "HN"), "social_media");
+
+  var mockFetch = createMockLiveFetch({ failArxiv: true });
+  var resAll = await LiveFetcher.fetchLiveNews({
+    query: "sandbagging",
+    limit: 3,
+    fetchImpl: mockFetch
+  });
+
+  assert.equal(resAll.browser_only, false);
+  assert.equal(resAll.source_statuses.length, 4);
+
+  var arxivStatus = resAll.source_statuses.find(function (s) { return s.source === "arxiv"; });
+  var gnewsStatus = resAll.source_statuses.find(function (s) { return s.source === "google_news"; });
+  var hnStatus = resAll.source_statuses.find(function (s) { return s.source === "hn_algolia"; });
+  var rssStatus = resAll.source_statuses.find(function (s) { return s.source === "rss"; });
+
+  assert.equal(arxivStatus.ok, false);
+  assert.equal(arxivStatus.count, 0);
+  assert.ok(arxivStatus.error);
+  assert.equal(gnewsStatus.ok, true);
+  assert.equal(gnewsStatus.count, 1);
+  assert.equal(hnStatus.ok, true);
+  assert.equal(hnStatus.count, 1);
+  assert.equal(rssStatus.ok, true);
+  assert.ok(rssStatus.count >= 1);
+  assert.ok(resAll.articles.length >= 3);
+
+  var gnewsArticle = resAll.articles.find(function (a) { return a.live_source === "google_news"; });
+  assert.equal(gnewsArticle.title, "UK AISI & EU AI Office flag agentic sandbagging risk");
+  assert.equal(gnewsArticle.summary, "Inspectie toont \"strategisch zwakker\" gedrag bij evaluaties.");
+  assert.equal(gnewsArticle.source_category, "quality_press");
+
+  // Clean arXiv Atom test
+  var arxivRes = await LiveFetcher.fetchArxivPapers({
+    query: "sandbagging",
+    limit: 2,
+    fetchImpl: createMockLiveFetch()
+  });
+  assert.equal(arxivRes.ok, true);
+  assert.equal(arxivRes.articles.length, 1);
+  assert.equal(arxivRes.articles[0].url, "https://arxiv.org/abs/2612.99999");
+  assert.equal(arxivRes.articles[0].source_category, "research");
+  assert.equal(arxivRes.articles[0].title, "Sandbagging & Strategic Underperformance in Frontier Agents");
+
+  // browserOnly: true restricts to corsOpen sources (hn_algolia only)
+  var calledUrls = [];
+  var browserRes = await LiveFetcher.fetchLiveNews({
+    query: "sandbagging",
+    browserOnly: true,
+    fetchImpl: createMockLiveFetch({
+      onCall: function (u) { calledUrls.push(String(u)); }
+    })
+  });
+  assert.equal(browserRes.browser_only, true);
+  assert.equal(browserRes.source_statuses.length, 1);
+  assert.equal(browserRes.source_statuses[0].source, "hn_algolia");
+  assert.ok(calledUrls.every(function (u) { return u.indexOf("hn.algolia.com") !== -1; }));
+});
+
+// ---------- pipeline.js Dual Gemini/OpenAI & Auto Mode Tests ----------
+
+test("pipeline.js: auto fallback to simulator without keys, plus mocked Gemini and OpenAI 3-run strict schema", async function () {
+  var sampleArticles = [
+    {
+      title: "Mocked agentic sandbagging audit report",
+      summary: "Strategische sandbagging gevonden bij autonome coding-agents.",
+      url: "https://arxiv.org/abs/2612.55555",
+      publisher: "arXiv",
+      source_category: "research",
+      published_at: "2026-12-10T12:00:00Z"
+    }
+  ];
+
+  // 1. auto without keys -> simulator with llm_fallback_reason
+  var autoFallback = await Pipeline.runClassificationPipeline({
+    articles: sampleArticles,
+    mode: "auto",
+    markLive: true
+  });
+  assert.equal(autoFallback.llm_provider_used, "simulator");
+  assert.equal(autoFallback.llm_model_used, "local-deterministic-v1");
+  assert.ok(typeof autoFallback.llm_fallback_reason === "string" && autoFallback.llm_fallback_reason.length > 0);
+  assert.equal(autoFallback.events.length, 1);
+  assert.equal(autoFallback.events[0].is_live, true);
+  assert.ok(autoFallback.events[0].fetched_at);
+
+  // 2. gemini mode with mocked fetchImpl
+  var geminiCalls = [];
+  var geminiRes = await Pipeline.runClassificationPipeline({
+    articles: sampleArticles,
+    mode: "gemini",
+    geminiApiKey: "test-gemini-key",
+    geminiModel: "gemini-2.5-flash",
+    fetchImpl: createMockLiveFetch({
+      onCall: function (u, opts) { geminiCalls.push({ url: String(u), opts: opts }); }
+    })
+  });
+  assert.equal(geminiRes.llm_provider_used, "gemini");
+  assert.equal(geminiRes.llm_model_used, "gemini-2.5-flash");
+  assert.equal(geminiRes.llm_fallback_reason, null);
+  assert.equal(geminiCalls.length, 3);
+  assert.ok(geminiCalls[0].url.indexOf("key=test-gemini-key") !== -1);
+  assert.deepEqual(geminiRes.events[0].scores, { gov: 1, zoo: 0, mier: 1, doom: 2 });
+  assert.equal(geminiRes.events[0].confidence.agreement, "3/3");
+
+  // 3. openai mode + auto with openaiApiKey
+  var openaiCalls = [];
+  var openaiRes = await Pipeline.runClassificationPipeline({
+    articles: sampleArticles,
+    mode: "auto",
+    openaiApiKey: "test-openai-key",
+    openaiModel: "gpt-4o-mini",
+    fetchImpl: createMockLiveFetch({
+      onCall: function (u, opts) { openaiCalls.push({ url: String(u), opts: opts }); }
+    })
+  });
+  assert.equal(openaiRes.llm_provider_used, "openai");
+  assert.equal(openaiRes.llm_model_used, "gpt-4o-mini");
+  assert.equal(openaiCalls.length, 3);
+  assert.equal(openaiCalls[0].opts.headers.Authorization, "Bearer test-openai-key");
+  assert.deepEqual(openaiRes.events[0].scores, { gov: 1, zoo: 0, mier: 0, doom: 2 });
+});
+
+// ---------- api-engine.js & server.js Live Ingest + Config + Key Forwarding Tests ----------
+
+test("api-engine.js & server.js: GET /api/events?live=1, POST /api/pipeline/ingest, GET /api/config, and header key forwarding", async function (t) {
+  var prevGemini = process.env.GEMINI_API_KEY;
+  var prevOpenai = process.env.OPENAI_API_KEY;
+  process.env.GEMINI_API_KEY = "env-secret-gemini-xyz";
+  delete process.env.OPENAI_API_KEY;
+
+  t.after(function () {
+    if (prevGemini === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevGemini;
+    if (prevOpenai === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = prevOpenai;
+  });
+
+  var outboundCalls = [];
+  var mockFetch = createMockLiveFetch({
+    onCall: function (u, opts) {
+      outboundCalls.push({ url: String(u), headers: (opts && opts.headers) || {} });
+    }
+  });
+
+  var engine = ApiEngine.createApiEngine();
+  var server = ServerMod.createServer({
+    engine: engine,
+    staticRoot: path.resolve(__dirname, ".."),
+    fetchImpl: mockFetch
+  });
+
+  await new Promise(function (resolve) {
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  t.after(function () {
+    return new Promise(function (resolve) {
+      server.close(resolve);
+    });
+  });
+
+  var port = server.address().port;
+
+  // 1. GET /api/config returns booleans without leaking raw keys
+  var resConfig = await rawHttpRequest(port, "GET", "/api/config");
+  assert.equal(resConfig.status, 200);
+  assert.equal(resConfig.json.has_server_gemini_key, true);
+  assert.equal(resConfig.json.has_server_openai_key, false);
+  assert.ok(Array.isArray(resConfig.json.live_sources) && resConfig.json.live_sources.length === 4);
+  assert.equal(resConfig.text.indexOf("env-secret-gemini-xyz"), -1, "must never leak raw server key");
+
+  // 2. GET /api/events?q=sandbagging&live=1 uses mock fetchImpl + server Gemini key
+  var resLiveEvents = await rawHttpRequest(port, "GET", "/api/events?q=sandbagging&live=1");
+  assert.equal(resLiveEvents.status, 200);
+  assert.ok(resLiveEvents.json.meta.live_fetch);
+  assert.ok(resLiveEvents.json.meta.live_fetch.fetched_articles >= 3);
+  assert.equal(resLiveEvents.json.meta.live_fetch.llm_provider_used, "gemini");
+  assert.ok(resLiveEvents.json.events.some(function (ev) { return ev.is_live === true; }));
+  assert.ok(
+    outboundCalls.some(function (c) { return c.url.indexOf("key=env-secret-gemini-xyz") !== -1; }),
+    "expected server GEMINI_API_KEY to be used for live classification"
+  );
+
+  // 3. POST /api/pipeline/ingest with X-OpenAI-Api-Key header overrides provider to openai
+  outboundCalls.length = 0;
+  var resIngest = await rawHttpRequest(
+    port,
+    "POST",
+    "/api/pipeline/ingest",
+    JSON.stringify({
+      query: "sandbagging",
+      sources: ["arxiv", "hn_algolia"],
+      mode: "openai",
+      limit: 2,
+      commit: true
+    }),
+    {
+      "Content-Type": "application/json",
+      "X-OpenAI-Api-Key": "header-openai-key-123"
+    }
+  );
+  assert.equal(resIngest.status, 200);
+  assert.equal(resIngest.json.llm_provider_used, "openai");
+  assert.equal(resIngest.json.live_fetch.fetched_articles, 2);
+  assert.ok(
+    outboundCalls.some(function (c) {
+      return c.url.indexOf("api.openai.com") !== -1 &&
+        c.headers.Authorization === "Bearer header-openai-key-123";
+    }),
+    "expected X-OpenAI-Api-Key header to be forwarded to OpenAI fetchImpl"
+  );
+
+  // 4. X-Gemini-Api-Key forwarding on /api/pipeline/classify
+  outboundCalls.length = 0;
+  var resHeaderGemini = await rawHttpRequest(
+    port,
+    "POST",
+    "/api/pipeline/classify",
+    JSON.stringify({
+      articles: [{
+        title: "Header Gemini test article",
+        summary: "Tests X-Gemini-Api-Key forwarding.",
+        url: "https://arxiv.org/abs/2612.77777",
+        source_category: "research",
+        published_at: "2026-12-10T10:00:00Z"
+      }],
+      mode: "gemini",
+      commit: false
+    }),
+    {
+      "Content-Type": "application/json",
+      "X-Gemini-Api-Key": "header-gemini-key-456"
+    }
+  );
+  assert.equal(resHeaderGemini.status, 200);
+  assert.equal(resHeaderGemini.json.llm_provider_used, "gemini");
+  assert.ok(
+    outboundCalls.some(function (c) { return c.url.indexOf("key=header-gemini-key-456") !== -1; }),
+    "expected X-Gemini-Api-Key header to be forwarded to Gemini fetchImpl"
+  );
+
+  // 5. Verify cox.js is_live fallback works for older published_at when fetched_at is fresh
+  var oldLiveEvent = {
+    id: "evt_old_pub_fresh_fetch",
+    theme: "misalignment",
+    published_at: "2020-01-01T00:00:00Z",
+    fetched_at: SeedData.REFERENCE_NOW,
+    is_live: true,
+    source: { category: "research", weight: 0.9 },
+    confidence: { score: 1.0, agreement: "3/3" },
+    scores: { gov: 0, zoo: 0, mier: 0, doom: 2 }
+  };
+  var seedIds = new Set(SeedData.SEED_EVENTS.map(function (ev) { return ev.id; }));
+  var liveDrivers = Cox.computeCurrentDriversFromEvents(
+    SeedData.SEED_EVENTS.concat([oldLiveEvent]),
+    SeedData.BASELINE_DRIVERS,
+    SeedData.REFERENCE_NOW,
+    seedIds
+  );
+  assert.ok(liveDrivers.doom > 0.4, "expected is_live event with fresh fetched_at to shift doom driver");
 });
