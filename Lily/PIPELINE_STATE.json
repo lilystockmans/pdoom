@@ -46,7 +46,13 @@
     },
     {
       "name": "4-page",
-      "status": "next"
+      "status": "list done; paste box blocked",
+      "outputs": [
+        "lily.html (Lily tab)",
+        "data/prompt.js"
+      ],
+      "result": "Lily tab added to Lily/lily.html (renamed from index.html). List, stats, theme filter, search and relevance switch tested in browser, no console errors. Paste box: Pollinations answers browser requests with 403 'Missing Turnstile token' (Cloudflare bot check), so live classification from the page does not work.",
+      "next_step": "Lily decides what to do with the paste box."
     },
     {
       "name": "5-schedule",
@@ -66,6 +72,7 @@
     "Pollinations model name behind 'openai-fast' today: gpt-6-luna-classic. It can change without notice; each run records the model.",
     "The '.md' and '.txt' file guard hook blocks prompt files; the prompt lives in config/prompt-v1.mjs.",
     "Many articles are copies of the same event (e.g. 12 about one Google engineer resigning, 10 about one cyberattack). Without event clustering (spec step 4) they fill the LLM's daily capacity and count the same event many times.",
-    "LLM accuracy is not measured: the hand-check scoring was skipped, so success criterion 3 is open."
+    "LLM accuracy is not measured: the hand-check scoring was skipped, so success criterion 3 is open.",
+    "Pollinations requires a Cloudflare Turnstile token for requests from a web page (403). Script requests from Node are not affected. Bypassing the bot check is not an option."
   ]
 }
