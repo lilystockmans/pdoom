@@ -886,7 +886,7 @@
       background: var(--color-basic-1);
       color: var(--color-basic-2);
       border-radius: 28px;
-      max-width: 460px;
+      max-width: 640px;
       width: calc(100% - 32px);
       padding: 22px;
       box-shadow: var(--shadow-shade2);
@@ -928,6 +928,17 @@
       display: block;
       box-shadow: var(--shadow-shade2);
       background: var(--color-basic-3);
+    }
+
+    .share-caption-preview {
+      background: var(--color-gray-light);
+      border: 1px solid var(--color-basic-6);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--color-basic-4);
+      line-height: 1.45;
+      word-break: break-word;
     }
 
     .btn-white-ghost {
@@ -1632,7 +1643,7 @@
                   </button>
                   <div class="share-stance-meta">
                     <strong id="homeShareStance">Jouw badge</strong>
-                    <span style="font-size:11.5px; opacity:0.88;">Deel je stem of klik op de sticker voor je PNG-kaart</span>
+                    <span style="font-size:11.5px; opacity:0.88;">Deel jouw stem en daag anderen uit · klik op de sticker voor je 1200x630 PNG</span>
                   </div>
                 </div>
                 <div class="share-actions">
@@ -2019,7 +2030,7 @@
                 </button>
                 <div class="share-stance-meta">
                   <strong id="qrShareStance">Jouw badge</strong>
-                  <span style="font-size:11.5px; color:var(--color-basic-5);">Deel je stem of klik op de sticker voor je PNG-kaart</span>
+                  <span style="font-size:11.5px; color:var(--color-basic-5);">Deel jouw stem en daag anderen uit · klik op de sticker voor je 1200x630 PNG</span>
                 </div>
               </div>
               <div class="share-actions">
@@ -2133,13 +2144,18 @@
   <div id="sharePreviewModal" class="share-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
     <div class="share-modal">
       <div class="share-modal-head">
-        <h3 id="shareModalTitle" class="display" style="font-size:26px; margin:0;">Jouw "I VOTED" deelkaart</h3>
+        <h3 id="shareModalTitle" class="display" style="font-size:26px; margin:0;">Deel jouw stem en daag anderen uit</h3>
         <button id="closeShareModalBtn" type="button" class="share-modal-close" aria-label="Sluiten">&times;</button>
       </div>
-      <img id="sharePreviewImg" alt="I VOTED p-doom.be deelkaart (1080x1080)" />
+      <p style="font-size:13.5px; color:var(--color-basic-5); margin:0; line-height:1.45;">
+        Elke stem genereert een kant-en-klare <strong>1200x630 PNG</strong> voor LinkedIn, X, WhatsApp of de krant met jouw keuze, de actuele <strong>T50-klok</strong> en de groepsstand.
+      </p>
+      <img id="sharePreviewImg" alt="I VOTED p-doom.be deelkaart (1200x630)" />
+      <div id="shareModalCaption" class="share-caption-preview"></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
         <button id="modalNativeShareBtn" type="button" class="btn-pill-outline hidden">Deel afbeelding</button>
-        <button type="button" class="btn-pill" data-share-action="download">Download PNG (1080x1080)</button>
+        <button type="button" class="btn-pill-outline" data-share-action="copy"><span class="share-copy-label">Kopieer tekst</span></button>
+        <button type="button" class="btn-pill" data-share-action="download">Download PNG (1200x630)</button>
         <button id="closeShareModalBtn2" type="button" class="btn-pill-outline">Sluiten</button>
       </div>
     </div>
@@ -2896,21 +2912,39 @@
       const baseStance = userVotedYn === "ja" ? "JA, einde mensheid" : "NEE, we overleven";
       const nuanceLabel = userVotedYn === "nee" && userNuance ? getNuanceLabel(userNuance) : "";
       const stanceShort = nuanceLabel ? `${baseStance} (${nuanceLabel})` : baseStance;
+
+      let stanceText = "NEE, we overleven";
+      if (userVotedYn === "ja") {
+        stanceText = "JA (einde mensheid / p(doom))";
+      } else if (userVotedYn === "nee" && userNuance === "zoo") {
+        stanceText = "NEE, maar wel De Gouden Kooi p(zoo)";
+      } else if (userVotedYn === "nee" && userNuance === "mier") {
+        stanceText = "NEE (De Mierenhoop)";
+      } else if (userVotedYn === "nee" && userNuance === "regie") {
+        stanceText = "NEE, wij houden Menselijke Regie";
+      }
+
       const modelDoomPct = pct(cox.probs.doom);
       const t50 = bayes.t50.toFixed(1);
-      const url =
-        `https://p-doom.be/?stem=${encodeURIComponent(userVotedYn || "nee")}` +
-        (userNuance ? `&nuance=${encodeURIComponent(userNuance)}` : "");
-      const text =
-        `I VOTED op p-doom.be: "${stanceShort}". Publiek: ${jaPct.toFixed(1)}% JA vs. Nieuwsmodel: ` +
-        `${modelDoomPct} p(doom) · Aftelklok T50: ${t50} jaar. Wat denk jij?`;
+      const url = "https://p-doom.be/stem/algemeen";
+      const hashtags = "#pdoom #pzoo #AI #SyntraPXL";
+      const baseText =
+        `Ik heb gestemd op p-doom.be! Mijn stem: ${stanceText}. ` +
+        `Het publiek schat ${jaPct.toFixed(1)}% JA (nieuwsmodel: ${modelDoomPct}), ` +
+        `de aftelklok staat op ${t50} jaar. Wat denk jij?`;
+      const text = `${baseText} ${hashtags}`;
+      const fullMsg = `${baseText} ${url} ${hashtags}`;
 
       return {
         stanceShort,
+        stanceText,
         baseStance,
         nuanceLabel,
         url,
+        hashtags,
+        baseText,
         text,
+        fullMsg,
         totalVotes,
         jaPct,
         neePct,
@@ -2935,66 +2969,48 @@
     function renderVotedCardCanvas() {
       const payload = buildSharePayload();
       const canvas = document.createElement("canvas");
-      canvas.width = 1080;
-      canvas.height = 1080;
+      canvas.width = 1200;
+      canvas.height = 630;
       const ctx = canvas.getContext("2d");
 
       // Dark SyntraPXL gradient background
-      const bgGrad = ctx.createLinearGradient(0, 0, 1080, 1080);
+      const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
       bgGrad.addColorStop(0, "#1a1d22");
       bgGrad.addColorStop(0.55, "#22262d");
-      bgGrad.addColorStop(1, "#2c313a");
+      bgGrad.addColorStop(1, "#2f343d");
       ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, 1080, 1080);
+      ctx.fillRect(0, 0, 1200, 630);
+
+      // Left red SyntraPXL accent bar
+      ctx.fillStyle = "#ff3521";
+      ctx.fillRect(0, 0, 20, 630);
 
       // Decorative SyntraPXL-inspired concentric red arcs (top-right)
       ctx.save();
       ctx.lineCap = "round";
       [
-        { r: 240, w: 18, a: 0.22 },
-        { r: 310, w: 22, a: 0.16 },
-        { r: 385, w: 14, a: 0.10 }
+        { r: 190, w: 14, a: 0.20 },
+        { r: 245, w: 16, a: 0.14 },
+        { r: 300, w: 12, a: 0.09 }
       ].forEach(arc => {
         ctx.beginPath();
         ctx.strokeStyle = `rgba(255, 53, 33, ${arc.a})`;
         ctx.lineWidth = arc.w;
-        ctx.arc(980, 110, arc.r, Math.PI * 0.55, Math.PI * 1.18);
+        ctx.arc(1140, 65, arc.r, Math.PI * 0.52, Math.PI * 1.15);
         ctx.stroke();
       });
       ctx.restore();
 
-      // Top red accent bar
-      ctx.fillStyle = "#ff3521";
-      ctx.fillRect(0, 0, 1080, 14);
-
-      // Top branding row
-      ctx.fillStyle = "#ffffff";
-      ctx.font = '700 44px "Barlow Condensed", "Lato", sans-serif';
-      ctx.textAlign = "left";
-      ctx.textBaseline = "top";
-      ctx.fillText("P-DOOM.BE", 76, 62);
-
-      ctx.fillStyle = "#bfbfbf";
-      ctx.font = '700 24px "Lato", sans-serif';
-      ctx.textAlign = "right";
-      ctx.fillText("SyntraPXL · Full stack & AI", 1004, 72);
-
-      // Subtitle
-      ctx.fillStyle = "#ff6253";
-      ctx.font = '700 22px "IBM Plex Mono", monospace';
-      ctx.textAlign = "left";
-      ctx.fillText("DE STEM VAN HET VOLK · AI RISICO-INDEX", 76, 122);
-
-      // Centerpiece tilted "I VOTED" sticker
+      // Top-left tilted white SyntraPXL "I VOTED" sticker
       ctx.save();
-      ctx.translate(540, 345);
-      ctx.rotate((-3 * Math.PI) / 180);
+      const stW = 266;
+      const stH = 76;
+      ctx.translate(58 + stW / 2, 32 + stH / 2);
+      ctx.rotate((-2.5 * Math.PI) / 180);
 
-      const stW = 620;
-      const stH = 216;
-      ctx.shadowColor = "rgba(0, 0, 0, 0.38)";
-      ctx.shadowBlur = 36;
-      ctx.shadowOffsetY = 18;
+      ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+      ctx.shadowBlur = 20;
+      ctx.shadowOffsetY = 8;
       roundRectPath(ctx, -stW / 2, -stH / 2, stW, stH, stH / 2);
       ctx.fillStyle = "#ffffff";
       ctx.fill();
@@ -3002,143 +3018,235 @@
       ctx.shadowColor = "transparent";
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
-      roundRectPath(ctx, -stW / 2 + 12, -stH / 2 + 12, stW - 24, stH - 24, (stH - 24) / 2);
+      roundRectPath(ctx, -stW / 2 + 5, -stH / 2 + 5, stW - 10, stH - 10, (stH - 10) / 2);
       ctx.strokeStyle = "#ff3521";
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 3.5;
       ctx.stroke();
 
-      // Red circle with white checkmark inside sticker
+      // Red checkmark circle
       ctx.beginPath();
-      ctx.arc(-188, 0, 56, 0, Math.PI * 2);
+      ctx.arc(-86, 0, 22, 0, Math.PI * 2);
       ctx.fillStyle = "#ff3521";
       ctx.fill();
 
       ctx.beginPath();
-      ctx.moveTo(-214, 2);
-      ctx.lineTo(-194, 22);
-      ctx.lineTo(-158, -18);
+      ctx.moveTo(-96, 1);
+      ctx.lineTo(-88, 9);
+      ctx.lineTo(-74, -8);
       ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 12;
+      ctx.lineWidth = 4.5;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
       ctx.stroke();
 
-      // "I VOTED" text + sublabel
       ctx.fillStyle = "#ff3521";
-      ctx.font = '700 104px "Barlow Condensed", "Lato", sans-serif';
+      ctx.font = '700 38px "Barlow Condensed", "Lato", sans-serif';
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillText("I VOTED", -104, -14);
+      ctx.fillText("I VOTED", -54, -7);
 
       ctx.fillStyle = "#4e5460";
-      ctx.font = '700 24px "IBM Plex Mono", monospace';
-      ctx.fillText("P-DOOM.BE · 2026", -100, 52);
+      ctx.font = '700 13px "IBM Plex Mono", monospace';
+      ctx.fillText("p-doom.be", -52, 20);
       ctx.restore();
 
-      // Stance pill below sticker
-      const isJa = userVotedYn === "ja";
-      const stanceText = isJa ? "MIJN STEM: JA, EINDE MENSHEID" : "MIJN STEM: NEE, WE OVERLEVEN";
-      const pillW = 680;
-      const pillH = 74;
-      const pillX = (1080 - pillW) / 2;
-      const pillY = 508;
-
-      roundRectPath(ctx, pillX, pillY, pillW, pillH, pillH / 2);
-      ctx.fillStyle = isJa ? "#ff3521" : "#009b48";
-      ctx.fill();
-
+      // Top center-left branding
       ctx.fillStyle = "#ffffff";
-      ctx.font = '900 30px "Lato", sans-serif';
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(stanceText, 540, pillY + pillH / 2);
+      ctx.font = '700 36px "Barlow Condensed", "Lato", sans-serif';
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText("P-DOOM.BE", 350, 38);
 
-      if (payload.nuanceLabel) {
-        ctx.fillStyle = "#e9ebee";
-        ctx.font = '700 23px "Lato", sans-serif';
-        ctx.fillText(`Overlevingsscenario: ${payload.nuanceLabel}`, 540, 616);
-      }
+      ctx.fillStyle = "#ff6253";
+      ctx.font = '700 16px "IBM Plex Mono", monospace';
+      ctx.fillText("DE STEM VAN HET VOLK · AI RISICO-INDEX", 350, 80);
 
-      // Live comparison stats card
-      const cardX = 76;
-      const cardY = 666;
-      const cardW = 928;
-      const cardH = 248;
+      // Top right group label
+      ctx.fillStyle = "#bfbfbf";
+      ctx.font = '700 18px "IBM Plex Mono", monospace';
+      ctx.textAlign = "right";
+      ctx.fillText("SyntraPXL · Groep: algemeen", 1144, 58);
 
-      roundRectPath(ctx, cardX, cardY, cardW, cardH, 30);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
+      // Middle-left card: Stance + 4-scenario Bayes distribution
+      const leftX = 58;
+      const midY = 148;
+      const leftW = 724;
+      const midH = 232;
+
+      roundRectPath(ctx, leftX, midY, leftW, midH, 26);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.065)";
       ctx.fill();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Vertical divider
-      ctx.beginPath();
-      ctx.moveTo(cardX + 540, cardY + 34);
-      ctx.lineTo(cardX + 540, cardY + cardH - 34);
       ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Left column: Volk
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       ctx.fillStyle = "#bfbfbf";
-      ctx.font = '700 20px "IBM Plex Mono", monospace';
-      ctx.fillText(`DE STEM VAN HET VOLK (n = ${payload.totalVotes})`, cardX + 36, cardY + 34);
+      ctx.font = '700 15px "IBM Plex Mono", monospace';
+      ctx.fillText("WORDT AI HET EINDE VAN DE MENSHEID?", leftX + 28, midY + 22);
+
+      // Stance pill
+      const isJa = userVotedYn === "ja";
+      const pillW = 668;
+      const pillH = 58;
+      const pillX = leftX + 28;
+      const pillY = midY + 52;
+      const stancePillText = isJa ? "MIJN STEM: JA, EINDE MENSHEID" : "MIJN STEM: NEE, WE OVERLEVEN";
+
+      roundRectPath(ctx, pillX, pillY, pillW, pillH, 29);
+      ctx.fillStyle = isJa ? "#ff3521" : "#009b48";
+      ctx.fill();
 
       ctx.fillStyle = "#ffffff";
-      ctx.font = '700 44px "Barlow Condensed", "Lato", sans-serif';
-      ctx.fillText(`${payload.jaPct.toFixed(1)}% JA  ·  ${payload.neePct.toFixed(1)}% NEE`, cardX + 36, cardY + 74);
+      ctx.font = '900 24px "Lato", sans-serif';
+      ctx.textBaseline = "middle";
+      ctx.fillText(stancePillText, pillX + 24, pillY + pillH / 2);
 
-      // Stacked bar
-      const barX = cardX + 36;
-      const barY = cardY + 150;
-      const barW = 468;
-      const barH = 26;
-      roundRectPath(ctx, barX, barY, barW, barH, 13);
+      if (payload.nuanceLabel) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+        ctx.font = '700 16px "Lato", sans-serif';
+        ctx.textAlign = "right";
+        ctx.fillText(payload.nuanceLabel, pillX + pillW - 22, pillY + pillH / 2);
+      }
+
+      // 4-scenario Bayes proportional stacked bar
+      const sBarX = leftX + 28;
+      const sBarY = midY + 138;
+      const sBarW = 668;
+      const sBarH = 26;
+      const segs = [
+        { p: payload.bayes.probs.regie, c: "#009b48", name: "Regie" },
+        { p: payload.bayes.probs.zoo,   c: "#fbba00", name: "p(zoo)" },
+        { p: payload.bayes.probs.mier,  c: "#6b7280", name: "Mier" },
+        { p: payload.bayes.probs.doom,  c: "#ff3521", name: "p(doom)" }
+      ];
+
+      ctx.save();
+      roundRectPath(ctx, sBarX, sBarY, sBarW, sBarH, 13);
+      ctx.clip();
+      let curX = sBarX;
+      segs.forEach(seg => {
+        const w = seg.p * sBarW;
+        ctx.fillStyle = seg.c;
+        ctx.fillRect(curX, sBarY, w + 1, sBarH);
+        curX += w;
+      });
+      ctx.restore();
+
+      // Legend line underneath 4-scenario bar
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.font = '700 15px "IBM Plex Mono", monospace';
+      let legX = sBarX;
+      segs.forEach((seg, idx) => {
+        ctx.beginPath();
+        ctx.arc(legX + 6, sBarY + 46, 5, 0, Math.PI * 2);
+        ctx.fillStyle = seg.c;
+        ctx.fill();
+
+        const labelStr = `${seg.name} ${(seg.p * 100).toFixed(1)}%`;
+        ctx.fillStyle = "#e9ebee";
+        ctx.fillText(labelStr, legX + 16, sBarY + 38);
+        legX += idx < 3 ? 170 : 0;
+      });
+
+      // Middle-right card: Crimson T50 clock card
+      const rightX = 812;
+      const rightW = 332;
+      roundRectPath(ctx, rightX, midY, rightW, midH, 26);
+      ctx.fillStyle = "#920000";
+      ctx.fill();
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+      ctx.font = '700 16px "Lato", sans-serif';
+      ctx.fillText("PUBLIEKE AFTELKLOK T50", rightX + 26, midY + 24);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '700 66px "Barlow Condensed", "Lato", sans-serif';
+      ctx.fillText(`${payload.t50} JAAR`, rightX + 26, midY + 56, rightW - 52);
+
+      ctx.fillStyle = "#fde68a";
+      ctx.font = '700 18px "IBM Plex Mono", monospace';
+      ctx.fillText(`Mediaan: ca. ${Math.round(MODEL.baseYear + payload.bayes.t50)}`, rightX + 26, midY + 144, rightW - 52);
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.font = '400 16px "Lato", sans-serif';
+      ctx.fillText(`Nieuwsmodel: ${payload.modelDoomPct} p(doom)`, rightX + 26, midY + 182, rightW - 52);
+
+      // Bottom comparison & CTA strip
+      const botX = 58;
+      const botY = 408;
+      const botW = 1086;
+      const botH = 136;
+
+      roundRectPath(ctx, botX, botY, botW, botH, 24);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Divider
+      ctx.beginPath();
+      ctx.moveTo(botX + 618, botY + 24);
+      ctx.lineTo(botX + 618, botY + botH - 24);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Bottom-left: Groepsstand algemeen
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#bfbfbf";
+      ctx.font = '700 15px "IBM Plex Mono", monospace';
+      ctx.fillText(`GROEPSSTAND ALGEMEEN (n = ${payload.totalVotes})`, botX + 28, botY + 20);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '700 32px "Barlow Condensed", "Lato", sans-serif';
+      ctx.fillText(`${payload.jaPct.toFixed(1)}% JA  ·  ${payload.neePct.toFixed(1)}% NEE`, botX + 28, botY + 46);
+
+      const gBarX = botX + 28;
+      const gBarY = botY + 94;
+      const gBarW = 558;
+      const gBarH = 18;
+      roundRectPath(ctx, gBarX, gBarY, gBarW, gBarH, 9);
       ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
       ctx.fill();
 
-      const jaBarW = Math.max(18, (barW * payload.jaPct) / 100);
-      roundRectPath(ctx, barX, barY, jaBarW, barH, 13);
+      const jaW = Math.max(14, (gBarW * payload.jaPct) / 100);
+      roundRectPath(ctx, gBarX, gBarY, jaW, gBarH, 9);
       ctx.fillStyle = "#ff3521";
       ctx.fill();
 
-      const neeStart = barX + jaBarW + 6;
-      const neeBarW = Math.max(18, barX + barW - neeStart);
-      roundRectPath(ctx, neeStart, barY, neeBarW, barH, 13);
+      const neeX = gBarX + jaW + 4;
+      const neeW = Math.max(14, gBarX + gBarW - neeX);
+      roundRectPath(ctx, neeX, gBarY, neeW, gBarH, 9);
       ctx.fillStyle = "#009b48";
       ctx.fill();
 
-      ctx.fillStyle = "#bfbfbf";
-      ctx.font = '400 19px "Lato", sans-serif';
-      ctx.fillText(`${publicVotes.ja} JA vs. ${publicVotes.nee} NEE stemmen`, cardX + 36, cardY + 192);
-
-      // Right column: Nieuwsmodel & T50
-      const rX = cardX + 574;
-      ctx.fillStyle = "#bfbfbf";
-      ctx.font = '700 20px "IBM Plex Mono", monospace';
-      ctx.fillText("NIEUWSMODEL", rX, cardY + 34);
-
+      // Bottom-right: CTA + URL + hashtags
+      const ctaX = botX + 648;
       ctx.fillStyle = "#ffffff";
-      ctx.font = '700 46px "Barlow Condensed", "Lato", sans-serif';
-      ctx.fillText(`${payload.modelDoomPct} p(doom)`, rX, cardY + 74);
+      ctx.font = '900 22px "Lato", sans-serif';
+      ctx.fillText("Deel jouw stem en daag anderen uit", ctaX, botY + 22);
 
-      ctx.fillStyle = "#fde68a";
-      ctx.font = '700 24px "IBM Plex Mono", monospace';
-      ctx.fillText(`Aftelklok T50: ${payload.t50} jaar`, rX, cardY + 148);
+      ctx.fillStyle = "#ff6253";
+      ctx.font = '700 18px "IBM Plex Mono", monospace';
+      ctx.fillText(payload.url, ctaX, botY + 58);
 
       ctx.fillStyle = "#bfbfbf";
-      ctx.font = '400 18px "Lato", sans-serif';
-      ctx.fillText("Horizon 2026 - 2036 · Cox Model", rX, cardY + 192);
+      ctx.font = '700 16px "IBM Plex Mono", monospace';
+      ctx.fillText(payload.hashtags, ctaX, botY + 92);
 
-      // Bottom CTA bar
-      ctx.fillStyle = "#ffffff";
-      ctx.font = '700 24px "Lato", sans-serif';
+      // Footer line
+      ctx.fillStyle = "#929292";
+      ctx.font = '700 16px "Lato", sans-serif';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("Wordt AI het einde van de mensheid? Stem mee op p-doom.be", 540, 996);
+      ctx.fillText("p-doom.be · Initiatief van cursisten Full stack & AI automation developer · SyntraPXL", 600, 586);
 
       return canvas;
     }
@@ -3182,11 +3290,11 @@
       const payload = buildSharePayload();
       document.getElementById("homeShareStance").textContent = `Jouw badge: ${payload.stanceShort}`;
       document.getElementById("qrShareStance").textContent = `Jouw badge: ${payload.stanceShort}`;
+      document.getElementById("shareModalCaption").textContent = payload.fullMsg;
 
-      const fullMsg = `${payload.text} ${payload.url}`;
       const hrefs = {
-        whatsapp: `https://wa.me/?text=${encodeURIComponent(fullMsg)}`,
-        linkedin: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(fullMsg)}`,
+        whatsapp: `https://wa.me/?text=${encodeURIComponent(payload.fullMsg)}`,
+        linkedin: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(payload.fullMsg)}`,
         x: `https://x.com/intent/tweet?text=${encodeURIComponent(payload.text)}&url=${encodeURIComponent(payload.url)}`
       };
 
@@ -3220,7 +3328,7 @@
     async function copyShareText(triggerBtn) {
       if (!userVotedYn) return;
       const payload = buildSharePayload();
-      const textToCopy = `${payload.text} ${payload.url}`;
+      const textToCopy = payload.fullMsg;
 
       let copied = false;
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -3308,6 +3416,8 @@
 
     async function openSharePreviewModal() {
       if (!userVotedYn) return;
+      const payload = buildSharePayload();
+      document.getElementById("shareModalCaption").textContent = payload.fullMsg;
       const { dataUrl } = await buildVotedCardBlob();
       document.getElementById("sharePreviewImg").src = dataUrl;
       document.getElementById("sharePreviewModal").classList.remove("hidden");
