@@ -284,8 +284,8 @@
       padding: 34px 36px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 22px;
+      justify-content: flex-start;
+      gap: 20px;
       box-shadow: var(--shadow-shade2);
       position: relative;
       overflow: hidden;
@@ -393,6 +393,7 @@
     }
 
     .driver-strip {
+      margin-top: auto;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 10px;
@@ -413,6 +414,107 @@
 
     .driver-mini-label { color: var(--color-tertiary); display: block; }
     .driver-mini-val { font-size: 15px; font-weight: 700; margin-top: 2px; }
+
+    /* Hero mid-card: Waarom jouw stem telt + Live Kompas SVG */
+    .vote-purpose-card {
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 22px;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 168px 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    @media (max-width: 640px) {
+      .vote-purpose-card { grid-template-columns: 1fr; }
+    }
+
+    .compass-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .compass-svg {
+      width: 168px;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    #compassModelGroup, #compassNeedleGroup {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: 90px 92px;
+    }
+
+    .compass-legend {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--color-tertiary);
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .compass-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .purpose-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .purpose-kicker {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ff6253;
+    }
+
+    .purpose-status {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      color: #d1d5db;
+      white-space: nowrap;
+    }
+
+    .purpose-status.voted {
+      background: rgba(0, 155, 72, 0.24);
+      color: #6ee7b7;
+    }
+
+    .purpose-title {
+      font-size: 15.5px;
+      font-weight: 900;
+      color: var(--color-basic-1);
+      line-height: 1.25;
+      margin: 0 0 6px;
+    }
+
+    .purpose-body {
+      font-size: 13px;
+      color: var(--color-tertiary);
+      line-height: 1.5;
+      margin: 0;
+    }
 
     /* Right Hero Stack: SyntraPXL Red CTA Cards for Stem van het Volk */
     .hero-stack {
@@ -566,6 +668,277 @@
     .nuance-pill.active {
       background: var(--color-basic-1);
       color: var(--color-basic-2);
+    }
+
+    /* "I VOTED" Social Badge & Share Box */
+    .vote-teaser {
+      margin-top: 10px;
+      font-size: 12px;
+      opacity: 0.92;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .vote-teaser-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--color-basic-1);
+      color: var(--color-accent-1);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      transform: rotate(-3deg);
+      box-shadow: inset 0 0 0 1.5px var(--color-accent-1), 0 2px 6px rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
+    }
+
+    .share-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 20px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .share-box-light {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: var(--color-basic-1);
+      border: 1px solid var(--color-basic-6);
+      color: var(--color-basic-2);
+    }
+
+    .share-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .voted-sticker {
+      background: var(--color-basic-1);
+      color: var(--color-basic-3);
+      border: 2px solid var(--color-basic-1);
+      border-radius: 999px;
+      padding: 7px 14px 7px 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      transform: rotate(-2.5deg);
+      box-shadow: inset 0 0 0 2px var(--color-accent-1), 0 6px 16px rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      text-align: left;
+      flex-shrink: 0;
+    }
+
+    .voted-sticker:hover {
+      transform: rotate(-1deg) scale(1.03);
+      box-shadow: inset 0 0 0 2px var(--color-accent-1), 0 8px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    @keyframes stickerPop {
+      0% { opacity: 0; transform: scale(0.78) rotate(-8deg); }
+      70% { opacity: 1; transform: scale(1.05) rotate(-1.5deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-2.5deg); }
+    }
+
+    .voted-sticker.pop {
+      animation: stickerPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .voted-sticker-check {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--color-accent-1);
+      color: var(--color-basic-1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .voted-sticker-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+    }
+
+    .voted-sticker-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      line-height: 0.95;
+      color: var(--color-accent-1);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .voted-sticker-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--color-basic-5);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .share-stance-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12.5px;
+      flex: 1;
+      min-width: 170px;
+    }
+
+    .share-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .share-btn {
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+
+    .share-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .share-box .share-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--color-basic-1);
+      border: 1px solid rgba(255, 255, 255, 0.38);
+    }
+
+    .share-box .share-btn:hover {
+      background: var(--color-basic-1);
+      color: var(--color-basic-3);
+    }
+
+    .share-box .share-btn.share-btn-primary {
+      background: var(--color-basic-1);
+      color: var(--color-accent-1);
+      border-color: var(--color-basic-1);
+    }
+
+    .share-box .share-btn.share-btn-primary:hover {
+      background: var(--color-basic-3);
+      color: var(--color-basic-1);
+      border-color: var(--color-basic-3);
+    }
+
+    .share-box-light .share-btn {
+      background: var(--color-gray-light);
+      color: var(--color-basic-2);
+      border: 1px solid var(--color-basic-6);
+    }
+
+    .share-box-light .share-btn:hover {
+      background: var(--color-basic-3);
+      color: var(--color-basic-1);
+      border-color: var(--color-basic-3);
+    }
+
+    .share-box-light .share-btn.share-btn-primary {
+      background: var(--color-accent-1);
+      color: var(--color-basic-1);
+      border-color: var(--color-accent-1);
+    }
+
+    .share-box-light .share-btn.share-btn-primary:hover {
+      background: var(--color-hover);
+      border-color: var(--color-hover);
+    }
+
+    /* Share PNG Preview Modal */
+    .share-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 29, 34, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .share-modal {
+      background: var(--color-basic-1);
+      color: var(--color-basic-2);
+      border-radius: 28px;
+      max-width: 640px;
+      width: calc(100% - 32px);
+      padding: 22px;
+      box-shadow: var(--shadow-shade2);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .share-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .share-modal-close {
+      background: var(--color-gray-light);
+      border: 1px solid var(--color-basic-6);
+      color: var(--color-basic-2);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .share-modal-close:hover {
+      background: var(--color-basic-3);
+      color: var(--color-basic-1);
+    }
+
+    #sharePreviewImg {
+      width: 100%;
+      border-radius: 18px;
+      display: block;
+      box-shadow: var(--shadow-shade2);
+      background: var(--color-basic-3);
+    }
+
+    .share-caption-preview {
+      background: var(--color-gray-light);
+      border: 1px solid var(--color-basic-6);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: var(--color-basic-4);
+      line-height: 1.45;
+      word-break: break-word;
     }
 
     .btn-white-ghost {
@@ -1159,7 +1532,7 @@
               <div id="clockT50" class="clock-big">6.3 JAAR</div>
               <div class="clock-sub">
                 Mediaan kantelpunt: <strong id="clockYear" style="color:#fff;" class="mono">ca. 2032</strong><br />
-                90%-tijdvenster: <span id="clockWindow" class="mono">0.5j - 27.2j</span> ·
+                90%-tijdvenster: <span id="clockWindow" class="mono">0.5j - 27.2j</span> &middot;
                 <span id="govDetails" class="mono">5j p(doom): 16.5%</span>
               </div>
             </div>
@@ -1169,6 +1542,47 @@
             <div class="hero-mode-bar" role="group" aria-label="Databron">
               <button id="modeNewsBtn" class="hero-mode-btn active" data-mode="news">Nieuwsmodel</button>
               <button id="modeBayesBtn" class="hero-mode-btn" data-mode="bayes">+ Stem van het Volk (<span id="voteCountLabel" class="mono">342</span>)</button>
+            </div>
+          </div>
+
+          <div id="votePurposeCard" class="vote-purpose-card hidden">
+            <div class="compass-wrap">
+              <svg class="compass-svg" viewBox="0 0 180 112" role="img" aria-label="Live kompas: Nieuwsmodel versus Stem van het Volk">
+                <path d="M 24 92 A 66 66 0 0 1 156 92" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="10" stroke-linecap="round" />
+                <path d="M 24 92 A 66 66 0 0 1 60.04 33.19" fill="none" stroke="#009b48" stroke-width="10" stroke-linecap="round" />
+                <path d="M 60.04 33.19 A 66 66 0 0 1 119.96 33.19" fill="none" stroke="#fbba00" stroke-width="10" />
+                <path d="M 119.96 33.19 A 66 66 0 0 1 156 92" fill="none" stroke="#ff3521" stroke-width="10" stroke-linecap="round" />
+                <path d="M 38 92 A 52 52 0 0 1 142 92" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="3,4" />
+                <text x="18" y="108" text-anchor="middle" fill="#6ee7b7" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="700">NEE</text>
+                <text x="162" y="108" text-anchor="middle" fill="#fca5a5" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="700">JA</text>
+                <text id="compassVolkPct" x="90" y="76" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, Lato, sans-serif" font-size="23" font-weight="700">28.1%</text>
+                <text x="90" y="91" text-anchor="middle" fill="#bfbfbf" font-family="IBM Plex Mono, monospace" font-size="8.5" font-weight="700" letter-spacing="0.06em">VOLK JA</text>
+                <g id="compassModelGroup" style="transform: rotate(-43.2deg);">
+                  <circle cx="90" cy="26" r="5.5" fill="#22262d" stroke="#ffffff" stroke-width="2.5" />
+                </g>
+                <g id="compassNeedleGroup" style="transform: rotate(-39.4deg);">
+                  <line x1="90" y1="48" x2="90" y2="33" stroke="#ff3521" stroke-width="2.5" stroke-linecap="round" />
+                  <circle cx="90" cy="26" r="5.5" fill="#ff3521" stroke="#ffffff" stroke-width="2" />
+                </g>
+              </svg>
+              <div class="compass-legend">
+                <span class="compass-legend-item">
+                  <span style="width:8px; height:8px; border-radius:50%; border:2px solid #ffffff; display:inline-block;"></span>
+                  <span>Nieuws <strong id="compassLegendModel" style="color:#ffffff;">26.0%</strong></span>
+                </span>
+                <span class="compass-legend-item">
+                  <span style="width:8px; height:8px; border-radius:50%; background:#ff3521; border:1.5px solid #ffffff; display:inline-block;"></span>
+                  <span>Volk <strong id="compassLegendVolk" style="color:#ffffff;">28.1%</strong></span>
+                </span>
+              </div>
+            </div>
+            <div>
+              <div class="purpose-head">
+                <span class="purpose-kicker">Waarom jouw stem telt</span>
+                <span id="purposeVoteStatus" class="purpose-status">Live Bayes-weging</span>
+              </div>
+              <h2 class="purpose-title">Data alleen is niet genoeg: jouw kompas maakt het verschil.</h2>
+              <p class="purpose-body">Ons nieuwsmodel meet wat labs, pers en beleid publiceren. Jouw stem legt het maatschappelijk draagvlak ernaast, stuurt via Bayes-weging (<span class="mono">N0 = 50</span>) live de publieksklok bij en brengt het gesprek over AI-governance op gang.</p>
             </div>
           </div>
 
@@ -1203,6 +1617,10 @@
                 <button class="btn-volk-ja" data-yn="ja">JA, EINDE MENSHEID</button>
                 <button class="btn-volk-nee" data-yn="nee">NEE, WE OVERLEVEN</button>
               </div>
+              <div id="homeVoteTeaser" class="vote-teaser">
+                <span class="vote-teaser-badge">I VOTED</span>
+                <span>Stem met 1 klik en ontgrendel je "I VOTED" social badge.</span>
+              </div>
               <div id="homeVoteFeedback" class="hidden" style="margin-top:10px; font-size:12.5px; font-weight:700; background:rgba(0,0,0,0.18); padding:8px 12px; border-radius:14px;"></div>
               <div id="homeNuanceBox" class="hidden" style="margin-top:10px; font-size:12px;">
                 <div style="font-weight:700;">Optioneel na NEE: hoe zie je die overleving?</div>
@@ -1210,6 +1628,49 @@
                   <button class="nuance-pill" data-nuance="regie">Menselijke Regie</button>
                   <button class="nuance-pill" data-nuance="zoo">Gouden Kooi p(zoo)</button>
                   <button class="nuance-pill" data-nuance="mier">Mierenhoop</button>
+                </div>
+              </div>
+              <div id="homeShareBox" class="share-box hidden">
+                <div class="share-header-row">
+                  <button type="button" class="voted-sticker" data-open-share-preview title="Klik om deelkaart (PNG) te bekijken">
+                    <span class="voted-sticker-check" aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </span>
+                    <span class="voted-sticker-text">
+                      <span class="voted-sticker-title">I VOTED</span>
+                      <span class="voted-sticker-sub">p-doom.be</span>
+                    </span>
+                  </button>
+                  <div class="share-stance-meta">
+                    <strong id="homeShareStance">Jouw badge</strong>
+                    <span style="font-size:11.5px; opacity:0.88;">Deel jouw stem en daag anderen uit · klik op de sticker voor je 1200x630 PNG</span>
+                  </div>
+                </div>
+                <div class="share-actions">
+                  <button type="button" class="share-btn hidden" data-share-action="native">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                    <span>Deel</span>
+                  </button>
+                  <a class="share-btn" data-share-channel="whatsapp" target="_blank" rel="noopener noreferrer">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                    <span>WhatsApp</span>
+                  </a>
+                  <a class="share-btn" data-share-channel="linkedin" target="_blank" rel="noopener noreferrer">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
+                    <span>LinkedIn</span>
+                  </a>
+                  <a class="share-btn" data-share-channel="x" target="_blank" rel="noopener noreferrer">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16"></path><path d="M20 4L4 20"></path></svg>
+                    <span>X</span>
+                  </a>
+                  <button type="button" class="share-btn" data-share-action="copy">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <span class="share-copy-label">Kopieer</span>
+                  </button>
+                  <button type="button" class="share-btn share-btn-primary" data-share-action="download">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span>Download PNG</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1556,6 +2017,49 @@
           <div id="voteConfirmation" class="hidden" style="margin-top:16px; padding:16px 18px; border-radius:20px; background:rgba(0, 155, 72, 0.08); border:1px solid rgba(0, 155, 72, 0.35);">
             <div style="font-weight:900; color:var(--color-green);">Bedankt, jouw stem telt mee!</div>
             <div id="voteImpactMsg" style="font-size:13.5px; color:var(--color-basic-2); margin-top:4px;"></div>
+            <div id="qrShareBox" class="share-box-light hidden">
+              <div class="share-header-row">
+                <button type="button" class="voted-sticker" data-open-share-preview title="Klik om deelkaart (PNG) te bekijken">
+                  <span class="voted-sticker-check" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </span>
+                  <span class="voted-sticker-text">
+                    <span class="voted-sticker-title">I VOTED</span>
+                    <span class="voted-sticker-sub">p-doom.be</span>
+                  </span>
+                </button>
+                <div class="share-stance-meta">
+                  <strong id="qrShareStance">Jouw badge</strong>
+                  <span style="font-size:11.5px; color:var(--color-basic-5);">Deel jouw stem en daag anderen uit · klik op de sticker voor je 1200x630 PNG</span>
+                </div>
+              </div>
+              <div class="share-actions">
+                <button type="button" class="share-btn hidden" data-share-action="native">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                  <span>Deel</span>
+                </button>
+                <a class="share-btn" data-share-channel="whatsapp" target="_blank" rel="noopener noreferrer">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                  <span>WhatsApp</span>
+                </a>
+                <a class="share-btn" data-share-channel="linkedin" target="_blank" rel="noopener noreferrer">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
+                  <span>LinkedIn</span>
+                </a>
+                <a class="share-btn" data-share-channel="x" target="_blank" rel="noopener noreferrer">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16"></path><path d="M20 4L4 20"></path></svg>
+                  <span>X</span>
+                </a>
+                <button type="button" class="share-btn" data-share-action="copy">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                  <span class="share-copy-label">Kopieer</span>
+                </button>
+                <button type="button" class="share-btn share-btn-primary" data-share-action="download">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  <span>Download PNG</span>
+                </button>
+              </div>
+            </div>
             <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
               <button class="btn-pill" data-nav="nu" data-switch-bayes="true">Bekijk in "+ Stem van het Volk"</button>
               <button id="resetVotesBtn" class="btn-pill-outline">Herstel demo-stemmen</button>
@@ -1635,6 +2139,27 @@
       </div>
     </div>
   </footer>
+
+  <!-- PNG Deelkaart Preview Modal -->
+  <div id="sharePreviewModal" class="share-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="share-modal">
+      <div class="share-modal-head">
+        <h3 id="shareModalTitle" class="display" style="font-size:26px; margin:0;">Deel jouw stem en daag anderen uit</h3>
+        <button id="closeShareModalBtn" type="button" class="share-modal-close" aria-label="Sluiten">&times;</button>
+      </div>
+      <p style="font-size:13.5px; color:var(--color-basic-5); margin:0; line-height:1.45;">
+        Elke stem genereert een kant-en-klare <strong>1200x630 PNG</strong> voor LinkedIn, X, WhatsApp of de krant met jouw keuze, de actuele <strong>T50-klok</strong> en de groepsstand.
+      </p>
+      <img id="sharePreviewImg" alt="I VOTED p-doom.be deelkaart (1200x630)" />
+      <div id="shareModalCaption" class="share-caption-preview"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+        <button id="modalNativeShareBtn" type="button" class="btn-pill-outline hidden">Deel afbeelding</button>
+        <button type="button" class="btn-pill-outline" data-share-action="copy"><span class="share-copy-label">Kopieer tekst</span></button>
+        <button type="button" class="btn-pill" data-share-action="download">Download PNG (1200x630)</button>
+        <button id="closeShareModalBtn2" type="button" class="btn-pill-outline">Sluiten</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     // =========================================================================
@@ -2005,6 +2530,23 @@
       document.getElementById("qrBarNee").style.width = `${neePct.toFixed(1)}%`;
       document.getElementById("qrPctJa").textContent = `${jaPct.toFixed(1)}% JA (${publicVotes.ja})`;
       document.getElementById("qrPctNee").textContent = `${neePct.toFixed(1)}% NEE (${publicVotes.nee})`;
+
+      const toDeg = p => (-90 + Math.max(0, Math.min(1, p)) * 180).toFixed(1);
+      document.getElementById("votePurposeCard").classList.toggle("hidden", userVotedYn === null);
+      document.getElementById("compassModelGroup").style.transform = `rotate(${toDeg(cox.probs.doom)}deg)`;
+      document.getElementById("compassNeedleGroup").style.transform = `rotate(${toDeg(jaPct / 100)}deg)`;
+      document.getElementById("compassVolkPct").textContent = `${jaPct.toFixed(1)}%`;
+      document.getElementById("compassLegendModel").textContent = pct(cox.probs.doom);
+      document.getElementById("compassLegendVolk").textContent = `${jaPct.toFixed(1)}%`;
+
+      const purposeStatus = document.getElementById("purposeVoteStatus");
+      if (userVotedYn !== null) {
+        purposeStatus.classList.add("voted");
+        purposeStatus.textContent = "Jouw stem telt mee \u2713";
+      } else {
+        purposeStatus.classList.remove("voted");
+        purposeStatus.textContent = "Live Bayes-weging";
+      }
     }
 
     function populateThemeFilter() {
@@ -2352,6 +2894,566 @@
       });
     });
 
+    function getNuanceLabel(nuance) {
+      const map = {
+        regie: "Menselijke Regie",
+        zoo: "De Gouden Kooi p(zoo)",
+        mier: "De Mierenhoop"
+      };
+      return map[nuance] || "";
+    }
+
+    function buildSharePayload() {
+      const cox = computeCox(currentDrivers);
+      const bayes = computeBayes(cox, publicVotes);
+      const totalVotes = publicVotes.ja + publicVotes.nee;
+      const jaPct = totalVotes > 0 ? (publicVotes.ja / totalVotes) * 100 : 0;
+      const neePct = totalVotes > 0 ? (publicVotes.nee / totalVotes) * 100 : 0;
+      const baseStance = userVotedYn === "ja" ? "JA, einde mensheid" : "NEE, we overleven";
+      const nuanceLabel = userVotedYn === "nee" && userNuance ? getNuanceLabel(userNuance) : "";
+      const stanceShort = nuanceLabel ? `${baseStance} (${nuanceLabel})` : baseStance;
+
+      let stanceText = "NEE, we overleven";
+      if (userVotedYn === "ja") {
+        stanceText = "JA (einde mensheid / p(doom))";
+      } else if (userVotedYn === "nee" && userNuance === "zoo") {
+        stanceText = "NEE, maar wel De Gouden Kooi p(zoo)";
+      } else if (userVotedYn === "nee" && userNuance === "mier") {
+        stanceText = "NEE (De Mierenhoop)";
+      } else if (userVotedYn === "nee" && userNuance === "regie") {
+        stanceText = "NEE, wij houden Menselijke Regie";
+      }
+
+      const modelDoomPct = pct(cox.probs.doom);
+      const t50 = bayes.t50.toFixed(1);
+      const url = "https://p-doom.be/stem/algemeen";
+      const hashtags = "#pdoom #pzoo #AI #SyntraPXL";
+      const baseText =
+        `Ik heb gestemd op p-doom.be! Mijn stem: ${stanceText}. ` +
+        `Het publiek schat ${jaPct.toFixed(1)}% JA (nieuwsmodel: ${modelDoomPct}), ` +
+        `de aftelklok staat op ${t50} jaar. Wat denk jij?`;
+      const text = `${baseText} ${hashtags}`;
+      const fullMsg = `${baseText} ${url} ${hashtags}`;
+
+      return {
+        stanceShort,
+        stanceText,
+        baseStance,
+        nuanceLabel,
+        url,
+        hashtags,
+        baseText,
+        text,
+        fullMsg,
+        totalVotes,
+        jaPct,
+        neePct,
+        modelDoomPct,
+        t50,
+        cox,
+        bayes
+      };
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function renderVotedCardCanvas() {
+      const payload = buildSharePayload();
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 630;
+      const ctx = canvas.getContext("2d");
+
+      // Dark SyntraPXL gradient background
+      const bgGrad = ctx.createLinearGradient(0, 0, 1200, 630);
+      bgGrad.addColorStop(0, "#1a1d22");
+      bgGrad.addColorStop(0.55, "#22262d");
+      bgGrad.addColorStop(1, "#2f343d");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 1200, 630);
+
+      // Left red SyntraPXL accent bar
+      ctx.fillStyle = "#ff3521";
+      ctx.fillRect(0, 0, 20, 630);
+
+      // Decorative SyntraPXL-inspired concentric red arcs (top-right)
+      ctx.save();
+      ctx.lineCap = "round";
+      [
+        { r: 190, w: 14, a: 0.20 },
+        { r: 245, w: 16, a: 0.14 },
+        { r: 300, w: 12, a: 0.09 }
+      ].forEach(arc => {
+        ctx.beginPath();
+        ctx.strokeStyle = `rgba(255, 53, 33, ${arc.a})`;
+        ctx.lineWidth = arc.w;
+        ctx.arc(1140, 65, arc.r, Math.PI * 0.52, Math.PI * 1.15);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // Top-left tilted white SyntraPXL "I VOTED" sticker
+      ctx.save();
+      const stW = 266;
+      const stH = 76;
+      ctx.translate(58 + stW / 2, 32 + stH / 2);
+      ctx.rotate((-2.5 * Math.PI) / 180);
+
+      ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+      ctx.shadowBlur = 20;
+      ctx.shadowOffsetY = 8;
+      roundRectPath(ctx, -stW / 2, -stH / 2, stW, stH, stH / 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      roundRectPath(ctx, -stW / 2 + 5, -stH / 2 + 5, stW - 10, stH - 10, (stH - 10) / 2);
+      ctx.strokeStyle = "#ff3521";
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      // Red checkmark circle
+      ctx.beginPath();
+      ctx.arc(-86, 0, 22, 0, Math.PI * 2);
+      ctx.fillStyle = "#ff3521";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-96, 1);
+      ctx.lineTo(-88, 9);
+      ctx.lineTo(-74, -8);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+
+      ctx.fillStyle = "#ff3521";
+      ctx.font = '700 38px "Barlow Condensed", "Lato", sans-serif';
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("I VOTED", -54, -7);
+
+      ctx.fillStyle = "#4e5460";
+      ctx.font = '700 13px "IBM Plex Mono", monospace';
+      ctx.fillText("p-doom.be", -52, 20);
+      ctx.restore();
+
+      // Top center-left branding
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '700 36px "Barlow Condensed", "Lato", sans-serif';
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText("P-DOOM.BE", 350, 38);
+
+      ctx.fillStyle = "#ff6253";
+      ctx.font = '700 16px "IBM Plex Mono", monospace';
+      ctx.fillText("DE STEM VAN HET VOLK · AI RISICO-INDEX", 350, 80);
+
+      // Top right group label
+      ctx.fillStyle = "#bfbfbf";
+      ctx.font = '700 18px "IBM Plex Mono", monospace';
+      ctx.textAlign = "right";
+      ctx.fillText("SyntraPXL · Groep: algemeen", 1144, 58);
+
+      // Middle-left card: Stance + 4-scenario Bayes distribution
+      const leftX = 58;
+      const midY = 148;
+      const leftW = 724;
+      const midH = 232;
+
+      roundRectPath(ctx, leftX, midY, leftW, midH, 26);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.065)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#bfbfbf";
+      ctx.font = '700 15px "IBM Plex Mono", monospace';
+      ctx.fillText("WORDT AI HET EINDE VAN DE MENSHEID?", leftX + 28, midY + 22);
+
+      // Stance pill
+      const isJa = userVotedYn === "ja";
+      const pillW = 668;
+      const pillH = 58;
+      const pillX = leftX + 28;
+      const pillY = midY + 52;
+      const stancePillText = isJa ? "MIJN STEM: JA, EINDE MENSHEID" : "MIJN STEM: NEE, WE OVERLEVEN";
+
+      roundRectPath(ctx, pillX, pillY, pillW, pillH, 29);
+      ctx.fillStyle = isJa ? "#ff3521" : "#009b48";
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '900 24px "Lato", sans-serif';
+      ctx.textBaseline = "middle";
+      ctx.fillText(stancePillText, pillX + 24, pillY + pillH / 2);
+
+      if (payload.nuanceLabel) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+        ctx.font = '700 16px "Lato", sans-serif';
+        ctx.textAlign = "right";
+        ctx.fillText(payload.nuanceLabel, pillX + pillW - 22, pillY + pillH / 2);
+      }
+
+      // 4-scenario Bayes proportional stacked bar
+      const sBarX = leftX + 28;
+      const sBarY = midY + 138;
+      const sBarW = 668;
+      const sBarH = 26;
+      const segs = [
+        { p: payload.bayes.probs.regie, c: "#009b48", name: "Regie" },
+        { p: payload.bayes.probs.zoo,   c: "#fbba00", name: "p(zoo)" },
+        { p: payload.bayes.probs.mier,  c: "#6b7280", name: "Mier" },
+        { p: payload.bayes.probs.doom,  c: "#ff3521", name: "p(doom)" }
+      ];
+
+      ctx.save();
+      roundRectPath(ctx, sBarX, sBarY, sBarW, sBarH, 13);
+      ctx.clip();
+      let curX = sBarX;
+      segs.forEach(seg => {
+        const w = seg.p * sBarW;
+        ctx.fillStyle = seg.c;
+        ctx.fillRect(curX, sBarY, w + 1, sBarH);
+        curX += w;
+      });
+      ctx.restore();
+
+      // Legend line underneath 4-scenario bar
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.font = '700 15px "IBM Plex Mono", monospace';
+      let legX = sBarX;
+      segs.forEach((seg, idx) => {
+        ctx.beginPath();
+        ctx.arc(legX + 6, sBarY + 46, 5, 0, Math.PI * 2);
+        ctx.fillStyle = seg.c;
+        ctx.fill();
+
+        const labelStr = `${seg.name} ${(seg.p * 100).toFixed(1)}%`;
+        ctx.fillStyle = "#e9ebee";
+        ctx.fillText(labelStr, legX + 16, sBarY + 38);
+        legX += idx < 3 ? 170 : 0;
+      });
+
+      // Middle-right card: Crimson T50 clock card
+      const rightX = 812;
+      const rightW = 332;
+      roundRectPath(ctx, rightX, midY, rightW, midH, 26);
+      ctx.fillStyle = "#920000";
+      ctx.fill();
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+      ctx.font = '700 16px "Lato", sans-serif';
+      ctx.fillText("PUBLIEKE AFTELKLOK T50", rightX + 26, midY + 24);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '700 66px "Barlow Condensed", "Lato", sans-serif';
+      ctx.fillText(`${payload.t50} JAAR`, rightX + 26, midY + 56, rightW - 52);
+
+      ctx.fillStyle = "#fde68a";
+      ctx.font = '700 18px "IBM Plex Mono", monospace';
+      ctx.fillText(`Mediaan: ca. ${Math.round(MODEL.baseYear + payload.bayes.t50)}`, rightX + 26, midY + 144, rightW - 52);
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.font = '400 16px "Lato", sans-serif';
+      ctx.fillText(`Nieuwsmodel: ${payload.modelDoomPct} p(doom)`, rightX + 26, midY + 182, rightW - 52);
+
+      // Bottom comparison & CTA strip
+      const botX = 58;
+      const botY = 408;
+      const botW = 1086;
+      const botH = 136;
+
+      roundRectPath(ctx, botX, botY, botW, botH, 24);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.07)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Divider
+      ctx.beginPath();
+      ctx.moveTo(botX + 618, botY + 24);
+      ctx.lineTo(botX + 618, botY + botH - 24);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Bottom-left: Groepsstand algemeen
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#bfbfbf";
+      ctx.font = '700 15px "IBM Plex Mono", monospace';
+      ctx.fillText(`GROEPSSTAND ALGEMEEN (n = ${payload.totalVotes})`, botX + 28, botY + 20);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '700 32px "Barlow Condensed", "Lato", sans-serif';
+      ctx.fillText(`${payload.jaPct.toFixed(1)}% JA  ·  ${payload.neePct.toFixed(1)}% NEE`, botX + 28, botY + 46);
+
+      const gBarX = botX + 28;
+      const gBarY = botY + 94;
+      const gBarW = 558;
+      const gBarH = 18;
+      roundRectPath(ctx, gBarX, gBarY, gBarW, gBarH, 9);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+      ctx.fill();
+
+      const jaW = Math.max(14, (gBarW * payload.jaPct) / 100);
+      roundRectPath(ctx, gBarX, gBarY, jaW, gBarH, 9);
+      ctx.fillStyle = "#ff3521";
+      ctx.fill();
+
+      const neeX = gBarX + jaW + 4;
+      const neeW = Math.max(14, gBarX + gBarW - neeX);
+      roundRectPath(ctx, neeX, gBarY, neeW, gBarH, 9);
+      ctx.fillStyle = "#009b48";
+      ctx.fill();
+
+      // Bottom-right: CTA + URL + hashtags
+      const ctaX = botX + 648;
+      ctx.fillStyle = "#ffffff";
+      ctx.font = '900 22px "Lato", sans-serif';
+      ctx.fillText("Deel jouw stem en daag anderen uit", ctaX, botY + 22);
+
+      ctx.fillStyle = "#ff6253";
+      ctx.font = '700 18px "IBM Plex Mono", monospace';
+      ctx.fillText(payload.url, ctaX, botY + 58);
+
+      ctx.fillStyle = "#bfbfbf";
+      ctx.font = '700 16px "IBM Plex Mono", monospace';
+      ctx.fillText(payload.hashtags, ctaX, botY + 92);
+
+      // Footer line
+      ctx.fillStyle = "#929292";
+      ctx.font = '700 16px "Lato", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("p-doom.be · Initiatief van cursisten Full stack & AI automation developer · SyntraPXL", 600, 586);
+
+      return canvas;
+    }
+
+    async function buildVotedCardBlob() {
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await document.fonts.ready;
+        } catch (err) {
+          // Ignore font readiness issues and render with fallback fonts
+        }
+      }
+      const canvas = renderVotedCardCanvas();
+      const dataUrl = canvas.toDataURL("image/png");
+      const blob = await new Promise(resolve => {
+        if (canvas.toBlob) {
+          canvas.toBlob(b => resolve(b), "image/png");
+        } else {
+          resolve(null);
+        }
+      });
+      return { blob, dataUrl };
+    }
+
+    function updateShareUI(triggerPop = false) {
+      const homeTeaser = document.getElementById("homeVoteTeaser");
+      const homeShareBox = document.getElementById("homeShareBox");
+      const qrShareBox = document.getElementById("qrShareBox");
+
+      if (!userVotedYn) {
+        homeTeaser.classList.remove("hidden");
+        homeShareBox.classList.add("hidden");
+        qrShareBox.classList.add("hidden");
+        return;
+      }
+
+      homeTeaser.classList.add("hidden");
+      homeShareBox.classList.remove("hidden");
+      qrShareBox.classList.remove("hidden");
+
+      const payload = buildSharePayload();
+      document.getElementById("homeShareStance").textContent = `Jouw badge: ${payload.stanceShort}`;
+      document.getElementById("qrShareStance").textContent = `Jouw badge: ${payload.stanceShort}`;
+      document.getElementById("shareModalCaption").textContent = payload.fullMsg;
+
+      const hrefs = {
+        whatsapp: `https://wa.me/?text=${encodeURIComponent(payload.fullMsg)}`,
+        linkedin: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(payload.fullMsg)}`,
+        x: `https://x.com/intent/tweet?text=${encodeURIComponent(payload.text)}&url=${encodeURIComponent(payload.url)}`
+      };
+
+      document.querySelectorAll("[data-share-channel]").forEach(link => {
+        const ch = link.getAttribute("data-share-channel");
+        if (hrefs[ch]) link.href = hrefs[ch];
+      });
+
+      const hasNativeShare = typeof navigator.share === "function";
+      document.querySelectorAll('[data-share-action="native"]').forEach(btn => {
+        btn.classList.toggle("hidden", !hasNativeShare);
+      });
+      document.getElementById("modalNativeShareBtn").classList.toggle("hidden", !hasNativeShare);
+
+      if (triggerPop) {
+        document.querySelectorAll(".voted-sticker").forEach(sticker => {
+          sticker.classList.remove("pop");
+          void sticker.offsetWidth;
+          sticker.classList.add("pop");
+        });
+      }
+
+      const modal = document.getElementById("sharePreviewModal");
+      if (!modal.classList.contains("hidden")) {
+        buildVotedCardBlob().then(({ dataUrl }) => {
+          document.getElementById("sharePreviewImg").src = dataUrl;
+        });
+      }
+    }
+
+    async function copyShareText(triggerBtn) {
+      if (!userVotedYn) return;
+      const payload = buildSharePayload();
+      const textToCopy = payload.fullMsg;
+
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(textToCopy);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      if (!copied) {
+        const ta = document.createElement("textarea");
+        ta.value = textToCopy;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          copied = document.execCommand("copy");
+        } catch (err) {
+          copied = false;
+        }
+        document.body.removeChild(ta);
+      }
+
+      if (copied && triggerBtn) {
+        const label = triggerBtn.querySelector(".share-copy-label");
+        if (label) {
+          const prev = label.textContent;
+          label.textContent = "Gekopieerd!";
+          setTimeout(() => { label.textContent = prev; }, 2000);
+        }
+      }
+    }
+
+    async function downloadVotedPng() {
+      if (!userVotedYn) return;
+      const { blob, dataUrl } = await buildVotedCardBlob();
+      const filename = `p-doom-i-voted-${userVotedYn}.png`;
+      const a = document.createElement("a");
+
+      if (blob) {
+        const objUrl = URL.createObjectURL(blob);
+        a.href = objUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
+      } else {
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+    }
+
+    async function nativeShareVoted() {
+      if (!userVotedYn || typeof navigator.share !== "function") return;
+      const payload = buildSharePayload();
+      const shareBase = {
+        title: "I VOTED op p-doom.be",
+        text: payload.text,
+        url: payload.url
+      };
+
+      try {
+        const { blob } = await buildVotedCardBlob();
+        if (blob && typeof File === "function") {
+          const file = new File([blob], `p-doom-i-voted-${userVotedYn}.png`, { type: "image/png" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ ...shareBase, files: [file] });
+            return;
+          }
+        }
+        await navigator.share(shareBase);
+      } catch (err) {
+        if (err && err.name !== "AbortError") {
+          await navigator.share(shareBase).catch(() => {});
+        }
+      }
+    }
+
+    async function openSharePreviewModal() {
+      if (!userVotedYn) return;
+      const payload = buildSharePayload();
+      document.getElementById("shareModalCaption").textContent = payload.fullMsg;
+      const { dataUrl } = await buildVotedCardBlob();
+      document.getElementById("sharePreviewImg").src = dataUrl;
+      document.getElementById("sharePreviewModal").classList.remove("hidden");
+    }
+
+    function closeSharePreviewModal() {
+      document.getElementById("sharePreviewModal").classList.add("hidden");
+    }
+
+    document.querySelectorAll('[data-share-action="copy"]').forEach(btn => {
+      btn.addEventListener("click", () => copyShareText(btn));
+    });
+
+    document.querySelectorAll('[data-share-action="download"]').forEach(btn => {
+      btn.addEventListener("click", downloadVotedPng);
+    });
+
+    document.querySelectorAll('[data-share-action="native"]').forEach(btn => {
+      btn.addEventListener("click", nativeShareVoted);
+    });
+
+    document.getElementById("modalNativeShareBtn").addEventListener("click", nativeShareVoted);
+
+    document.querySelectorAll("[data-open-share-preview]").forEach(btn => {
+      btn.addEventListener("click", openSharePreviewModal);
+    });
+
+    document.getElementById("closeShareModalBtn").addEventListener("click", closeSharePreviewModal);
+    document.getElementById("closeShareModalBtn2").addEventListener("click", closeSharePreviewModal);
+    document.getElementById("sharePreviewModal").addEventListener("click", e => {
+      if (e.target.id === "sharePreviewModal") closeSharePreviewModal();
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeSharePreviewModal();
+    });
+
     function castYesNo(choice) {
       const cox = computeCox(currentDrivers);
       const before = computeBayes(cox, publicVotes);
@@ -2393,6 +3495,7 @@
       document.getElementById("voteConfirmation").classList.remove("hidden");
       document.getElementById("voteImpactMsg").textContent = msg;
       renderDashboard();
+      updateShareUI(true);
     }
 
     function castNuance(scenario) {
@@ -2407,6 +3510,7 @@
         b.classList.toggle("active", b.getAttribute("data-nuance") === scenario);
       });
       renderDashboard();
+      updateShareUI(false);
     }
 
     document.querySelectorAll("[data-yn]").forEach(btn => {
@@ -2434,7 +3538,9 @@
       document.getElementById("qrNuanceBox").classList.add("hidden");
       document.getElementById("homeVoteFeedback").classList.add("hidden");
       document.getElementById("voteConfirmation").classList.add("hidden");
+      closeSharePreviewModal();
       renderDashboard();
+      updateShareUI(false);
     });
 
     const TEAM_MEMBERS = [

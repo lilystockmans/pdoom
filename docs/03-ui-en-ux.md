@@ -67,9 +67,10 @@ Overgenomen van `https://www.syntrapxl.be`:
 | | p-doom.be · AFTELKLOK T50               | | Wordt AI het einde van de mens?  | |
 | |                                         | | [ 34.8% JA ] vs [ 65.2% NEE ]    | |
 | |   6.3 JAAR (ca. 2032)                  | | [==== 28.1% ====|==== 71.9% ====] | |
-| |                                         | | [ JA, EINDE ]  [ NEE, OVERLEEF ] | |
-| | (o) Nieuwsmodel  ( ) + Stem van het Volk| +----------------------------------+ |
+| | (o) Nieuwsmodel  ( ) + Stem van het Volk| | [ JA, EINDE ]  [ NEE, OVERLEEF ] | |
+| | Na stem: [Kompas SVG] Waarom stem telt| | Na stem: [I VOTED] + Social/PNG  | |
 | | Governance +0.2 · Zoo +0.5 · Doom +0.4  | +----------------------------------+ |
+| |                                         | +----------------------------------+ |
 | |                                         | | #920000 (rounded 36px)           | |
 | |                                         | | VOLK VS. NIEUWSMODEL             | |
 | |                                         | | Volk: 28.1% JA vs Nieuws: 26.0%  | |
@@ -98,4 +99,6 @@ Overgenomen van `https://www.syntrapxl.be`:
 - **Verloop (`/verloop`)**: witte grafiekkaart (`border-radius: 28px`, `1px solid #D0D3D8`) met scherpe lijnen in de 4 SyntraPXL-kleuren (`#009B48`, `#FBBA00`, `#4E5460`, `#FF3521`) vanaf `2023-01` tot `2026-12` en pill-buttons voor bereik en mijlpalen.
 - **Methode (`/methode`)**: 2-koloms uitleg + driver-simulator (4 sliders met directe SyntraPXL-resultaatblokken) + bronwegingstabel en verwijzing naar het SyntraPXL-cursistenproject *Full stack & AI automation developer*.
 - **Stem mee (`/stem` en `/stem/{groep}`)**: gecentreerde mobiele stemkaart (`border-radius: 36px`) met opvallende `#FF3521` `JA` en `#009B48` `NEE` pill-knoppen, live stemmenbalk en directe feedback op `p(doom)` en `T50`.
+- **Vaste hero-uitlijning & Live Kompas-SVG (`/` links)**: `.hero-main` lijnt bovenaan vast uit (`justify-content: flex-start` + `.driver-strip` met `margin-top: auto`), zodat stemmen rechts geen verticale verschuiving links veroorzaakt; pas nadat een bezoeker gestemd heeft verschijnt tussen de mode-toggle en drivers het blok **"Waarom jouw stem telt"** met een live inline kompas-SVG (*Nieuwsmodel vs. Stem van het Volk*).
+- **Post-vote "I VOTED" Social Share & PNG-deelkaart (op `/` en `/stem`)**: meteen na het uitbrengen van een stem verschijnt een gekantelde witte SyntraPXL **"I VOTED"** sticker-badge (`#FF3521` accent), met directe deelknoppen (Web Share API op mobiel, WhatsApp, LinkedIn, X en Kopieer met `/stem/algemeen`-link en `#pdoom #pzoo #AI #SyntraPXL`) en een client-side gegenereerde **1200x630 PNG-deelkaart** voor LinkedIn, X, WhatsApp of de krant via `<canvas>` (met live preview-modal en downloadknop).
 - **Geen em dashes (`U+2014`)**: alle labels en teksten gebruiken `-` of `·`.
