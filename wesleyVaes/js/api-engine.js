@@ -18,6 +18,14 @@
     var cox = d.cox || g.PdoomCox || (isNode ? require("./cox.js") : null);
     var pipeline = d.pipeline || g.PdoomPipeline || (isNode ? require("./pipeline.js") : null);
     var seedData = d.seedData || g.PdoomSeedData || (isNode ? require("./seed-data.js") : null);
+    var liveFetcher = d.liveFetcher || g.PdoomLiveFetcher || null;
+    if (!liveFetcher && isNode) {
+      try {
+        liveFetcher = require("./live-fetcher.js");
+      } catch (_err) {
+        liveFetcher = null;
+      }
+    }
 
     if (!schema || !cox || !pipeline || !seedData) {
       throw new Error("Ontbrekende modules voor PdoomApiEngine (schema, cox, pipeline, seed-data)");
@@ -27,7 +35,8 @@
       schema: schema,
       cox: cox,
       pipeline: pipeline,
-      seedData: seedData
+      seedData: seedData,
+      liveFetcher: liveFetcher
     };
   }
 
@@ -51,6 +60,7 @@
     var cox = resolved.cox;
     var pipeline = resolved.pipeline;
     var seedData = resolved.seedData;
+    var liveFetcher = resolved.liveFetcher;
 
     var seedIds = new Set(
       seedData.SEED_EVENTS.map(function (ev) {
@@ -120,13 +130,20 @@
             return false;
           }
           var ageDays = (refMs - evMs) / 86400000;
-          if (periodFilter === "30d" && ageDays > 30) {
-            return false;
-          }
-          if (periodFilter === "90d" && ageDays > 90) {
-            return false;
-          }
-          if (periodFilter === "2026" && new Date(evMs).getUTCFullYear() !== 2026) {
+          if (periodFilter === "30d" || periodFilter === "90d") {
+            var limitDays = periodFilter === "30d" ? 30 : 90;
+            var withinPub = ageDays <= limitDays;
+            var withinFetched = false;
+            if (ev.is_live === true && ev.fetched_at) {
+              var fetchedMs = Date.parse(ev.fetched_at);
+              if (!Number.isNaN(fetchedMs)) {
+                withinFetched = ((Date.now() - fetchedMs) / 86400000) <= limitDays;
+              }
+            }
+            if (!withinPub && !withinFetched) {
+              return false;
+            }
+          } else if (periodFilter === "2026" && new Date(evMs).getUTCFullYear() !== 2026) {
             return false;
           }
         }
@@ -229,7 +246,14 @@
         mode: payload.mode || "simulator",
         provider: payload.provider,
         apiKey: payload.apiKey,
+        geminiApiKey: payload.geminiApiKey,
+        openaiApiKey: payload.openaiApiKey,
         model: payload.model,
+        geminiModel: payload.geminiModel,
+        openaiModel: payload.openaiModel,
+        maxClusters: payload.maxClusters,
+        markLive: payload.markLive,
+        fetchImpl: payload.fetchImpl,
         similarityThreshold: payload.similarityThreshold
       });
 
@@ -278,6 +302,83 @@
       });
     }
 
+    // Fetch live news articles and classify them into clustered events.
+    async function ingestLiveNews(options) {
+      var opts = options || {};
+      var lf = opts.liveFetcher || liveFetcher;
+      if (!lf || typeof lf.fetchLiveNews !== "function") {
+        var missingErr = new Error("LiveFetcher module is niet beschikbaar");
+        missingErr.status = 500;
+        missingErr.statusCode = 500;
+        throw missingErr;
+      }
+
+      var fetched = await lf.fetchLiveNews({
+        query: opts.q || opts.query || "",
+        theme: opts.theme,
+        sources: opts.sources,
+        limit: opts.limit,
+        browserOnly: opts.browserOnly,
+        fetchImpl: opts.fetchImpl,
+        timeoutMs: opts.timeoutMs
+      });
+
+      var classificationResult;
+      if (Array.isArray(fetched.articles) && fetched.articles.length > 0) {
+        classificationResult = await classifyArticles({
+          articles: fetched.articles,
+          mode: opts.mode || "auto",
+          provider: opts.provider,
+          apiKey: opts.apiKey,
+          geminiApiKey: opts.geminiApiKey,
+          openaiApiKey: opts.openaiApiKey,
+          model: opts.model,
+          geminiModel: opts.geminiModel,
+          openaiModel: opts.openaiModel,
+          commit: opts.commit,
+          markLive: true,
+          maxClusters: opts.maxClusters,
+          fetchImpl: opts.fetchImpl
+        });
+      } else {
+        classificationResult = {
+          deduplicated_count: 0,
+          duplicate_urls_removed: 0,
+          clusters: [],
+          events: [],
+          llm_provider_used: null,
+          llm_model_used: null,
+          llm_fallback_reason: null
+        };
+      }
+
+      return Object.assign({}, classificationResult, {
+        live_fetch: {
+          fetched_articles: Array.isArray(fetched.articles) ? fetched.articles.length : 0,
+          query_used: fetched.query_used,
+          fetched_at: fetched.fetched_at,
+          source_statuses: fetched.source_statuses,
+          browser_only: Boolean(fetched.browser_only)
+        },
+        meta: buildMeta()
+      });
+    }
+
+    function getConfig() {
+      var sources = liveFetcher && Array.isArray(liveFetcher.LIVE_SOURCES)
+        ? deepClone(liveFetcher.LIVE_SOURCES)
+        : [];
+      return {
+        has_server_gemini_key: false,
+        has_server_openai_key: false,
+        live_sources: sources,
+        default_models: {
+          gemini: "gemini-2.5-flash",
+          openai: "gpt-4o-mini"
+        }
+      };
+    }
+
     function getSchema() {
       return {
         schema: deepClone(schema.LLM_CLASSIFICATION_SCHEMA),
@@ -305,6 +406,8 @@
       getTimeline: getTimeline,
       postVote: postVote,
       classifyArticles: classifyArticles,
+      ingestLiveNews: ingestLiveNews,
+      getConfig: getConfig,
       getSchema: getSchema,
       reset: reset
     };
