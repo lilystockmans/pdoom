@@ -82,7 +82,7 @@ async function askPollinations(batch, seed) {
       if (!res.ok) {
         const retry = txt.match(/Retry after (\d+)s/i);
         if (retry) lastPollinationsCall = Date.now() + Number(retry[1]) * 1000 + 2000 - p.pauseMs;
-        throw new Error(`HTTP ${res.status}: ${txt.slice(0, 160)}`);
+        throw new Error(`HTTP ${res.status}: ${txt.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160)}`);
       }
       const body = JSON.parse(txt);
       return { provider: `pollinations:${body.model || p.model}`, content: body.choices?.[0]?.message?.content ?? "" };
@@ -108,7 +108,7 @@ async function askGemini(batch, seed) {
       }),
     });
     const txt = await res.text();
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${txt.slice(0, 160)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${txt.replace(/\s+/g, " ").slice(0, 160)}`);
     const body = JSON.parse(txt);
     return { provider: `gemini:${g.model}`, content: body.candidates?.[0]?.content?.parts?.[0]?.text ?? "" };
   } catch (err) {
