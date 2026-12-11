@@ -1,0 +1,71 @@
+# p-doom.be daily news run (Lily) - GitHub Actions schedule TEMPLATE
+#
+# This file does nothing where it is now. GitHub only runs schedules from
+# .github/workflows/ at the root of a repository's DEFAULT branch.
+#
+# To switch it on, copy this file to .github/workflows/lily-news.yml on the
+# default branch (main) of the repository that should run it:
+#   - Lily's fork (lilystockmans/pdoom): runs now, commits new data to the
+#     fork's feat/Lily-llm-news branch, which also updates the open pull request.
+#   - The team repository (mdenitti/pdoom): only if the teacher agrees. Then
+#     change DATA_BRANCH below to the branch that should receive the data.
+#
+# What it does every morning at 05:00 UTC (06:00 Belgian winter time):
+#   1. Checks out DATA_BRANCH.
+#   2. Runs node Lily/scripts/run.mjs (fetch news, classify 3 times per article).
+#   3. Commits Lily/data/ if anything changed.
+# You can also start it by hand: Actions tab > "Lily news run" > Run workflow.
+#
+# Optional backup LLM key: add a repository secret named GEMINI_API_KEY
+# (Settings > Secrets and variables > Actions). Never put a key in this file.
+
+name: Lily news run
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lily-news-run
+  cancel-in-progress: false
+
+env:
+  DATA_BRANCH: feat/Lily-llm-news
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the data branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.DATA_BRANCH }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Fetch and classify news
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node Lily/scripts/run.mjs
+
+      - name: Commit new data
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Lily/data/
+          if git diff --cached --quiet; then
+            echo "No new data."
+            exit 0
+          fi
+          git commit -m "Daily news run $(date -u +%Y-%m-%d)"
+          git pull --rebase origin "$DATA_BRANCH"
+          git push origin "HEAD:$DATA_BRANCH"
