@@ -46,17 +46,16 @@
     },
     {
       "name": "4-page",
-      "status": "list done; paste box blocked",
+      "status": "done",
       "outputs": [
-        "lily.html (Lily tab)",
-        "data/prompt.js"
+        "lily.html (Lily tab)"
       ],
-      "result": "Lily tab added to Lily/lily.html (renamed from index.html). List, stats, theme filter, search and relevance switch tested in browser, no console errors. Paste box: Pollinations answers browser requests with 403 'Missing Turnstile token' (Cloudflare bot check), so live classification from the page does not work.",
-      "next_step": "Lily decides what to do with the paste box."
+      "result": "Lily tab in Lily/lily.html (renamed from index.html): news list, 5 counters, theme filter, search, relevance switch. Tested through a local server: all 5 tabs switch, no errors on load. Paste box removed (Pollinations blocks browser requests with a Cloudflare bot check); data/prompt.js removed with it.",
+      "next_step": "Phase 5: schedule template in Lily/schedule/, activated on Lily's fork."
     },
     {
       "name": "5-schedule",
-      "status": "pending"
+      "status": "next"
     },
     {
       "name": "6-source-suggestions",
