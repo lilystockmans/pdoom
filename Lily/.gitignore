@@ -1,0 +1,5 @@
+# Real keys live here. Never commit this file.
+.env
+
+# The example has no key, so it may be committed.
+!.env.example
