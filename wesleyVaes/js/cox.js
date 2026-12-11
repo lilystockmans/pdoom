@@ -164,9 +164,12 @@
       if (seedSet.has(ev.id) && ev.updatedFromSeed !== true) continue;
 
       const evMs = new Date(ev.published_at || ev.date).getTime();
-      if (Number.isNaN(evMs)) continue;
-
-      const ageDays = (refMs - evMs) / msPerDay;
+      let ageDays = Number.isNaN(evMs) ? Infinity : (refMs - evMs) / msPerDay;
+      if (ev.is_live === true && ageDays > 90) {
+        const fetchedMs = ev.fetched_at ? new Date(ev.fetched_at).getTime() : NaN;
+        ageDays = Number.isNaN(fetchedMs) ? 0 : (refMs - fetchedMs) / msPerDay;
+        if (ageDays > 90) ageDays = 0;   // treat freshly ingested live article as current
+      }
       if (ageDays > 90) continue;   // 90-day sliding window
 
       const decay = Math.pow(0.5, Math.max(0, ageDays) / 30);

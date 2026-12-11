@@ -32,6 +32,7 @@
   ];
 
   let apiClient = null;
+  let serverConfig = null;
   let currentDrivers = { ...PdoomSeedData.BASELINE_DRIVERS };
   let publicVotes = { ...PdoomSeedData.DEFAULT_VOTES };
   let latestEvents = [];
@@ -50,7 +51,6 @@
   let userVotedYn = null;
   let userNuance = null;
   let queuedArticles = [];
-  let pipelineMode = "simulator";
   let eventsDebounceTimer = null;
 
   // ---------- Safety & Formatting Helpers ----------
@@ -90,6 +90,37 @@
     return d.getUTCDate() + " " + months[d.getUTCMonth()] + " " + d.getUTCFullYear();
   }
 
+  // Read LLM provider mode and in-memory Gemini/OpenAI keys from DOM controls.
+  function getLlmConfig() {
+    const modeEl = document.getElementById("pipelineModeSelect");
+    const geminiKeyEl = document.getElementById("geminiApiKey");
+    const geminiModelEl = document.getElementById("geminiModelName");
+    const openaiKeyEl = document.getElementById("openaiApiKey");
+    const openaiModelEl = document.getElementById("openaiModelName");
+
+    const mode = modeEl ? modeEl.value : "auto";
+    const geminiApiKey = geminiKeyEl ? geminiKeyEl.value.trim() : "";
+    const geminiModel = geminiModelEl && geminiModelEl.value.trim() ? geminiModelEl.value.trim() : "gemini-2.5-flash";
+    const openaiApiKey = openaiKeyEl ? openaiKeyEl.value.trim() : "";
+    const openaiModel = openaiModelEl && openaiModelEl.value.trim() ? openaiModelEl.value.trim() : "gpt-4o-mini";
+
+    return {
+      mode: mode,
+      provider: mode === "gemini" ? "gemini" : (mode === "openai" ? "openai" : undefined),
+      geminiApiKey: geminiApiKey || undefined,
+      openaiApiKey: openaiApiKey || undefined,
+      geminiModel: geminiModel,
+      openaiModel: openaiModel
+    };
+  }
+
+  function buildLlmHeaders(llmCfg) {
+    const headers = {};
+    if (llmCfg && llmCfg.geminiApiKey) headers["X-Gemini-Api-Key"] = llmCfg.geminiApiKey;
+    if (llmCfg && llmCfg.openaiApiKey) headers["X-OpenAI-Api-Key"] = llmCfg.openaiApiKey;
+    return headers;
+  }
+
   // ---------- API Client Layer ----------
 
   function buildEventsQuery(params) {
@@ -99,6 +130,11 @@
     if (p.theme && p.theme !== "all") search.set("theme", p.theme);
     if (p.driver && p.driver !== "all") search.set("driver", p.driver);
     if (p.period && p.period !== "all") search.set("period", p.period);
+    if (p.live === true || p.live === "1" || p.live === "true") search.set("live", "1");
+    if (Array.isArray(p.sources) && p.sources.length > 0) search.set("sources", p.sources.join(","));
+    if (typeof p.limit === "number" && p.limit > 0) search.set("limit", String(p.limit));
+    if (p.mode) search.set("mode", p.mode);
+    if (p.provider) search.set("provider", p.provider);
     const qs = search.toString();
     return qs ? "/api/events?" + qs : "/api/events";
   }
@@ -150,14 +186,19 @@
         transportLabel: "Live REST API",
         initialDashboard: initialDashboard,
         getEvents: function (params) {
-          const path = buildEventsQuery(params);
-          return fetchJsonResult(path, { method: "GET" });
+          const p = params || {};
+          const path = buildEventsQuery(p);
+          const headers = buildLlmHeaders(p.llmConfig || getLlmConfig());
+          return fetchJsonResult(path, { method: "GET", headers: headers });
         },
         getDashboard: function () {
           return fetchJsonResult("/api/dashboard", { method: "GET" });
         },
         getTimeline: function () {
           return fetchJsonResult("/api/timeline", { method: "GET" });
+        },
+        getConfig: function () {
+          return fetchJsonResult("/api/config", { method: "GET" });
         },
         postVote: function (body) {
           return fetchJsonResult("/api/votes", {
@@ -167,9 +208,18 @@
           });
         },
         classifyArticles: function (payload) {
+          const headers = Object.assign({ "Content-Type": "application/json" }, buildLlmHeaders(payload));
           return fetchJsonResult("/api/pipeline/classify", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: headers,
+            body: JSON.stringify(payload)
+          });
+        },
+        ingestLiveNews: function (payload) {
+          const headers = Object.assign({ "Content-Type": "application/json" }, buildLlmHeaders(payload));
+          return fetchJsonResult("/api/pipeline/ingest", {
+            method: "POST",
+            headers: headers,
             body: JSON.stringify(payload)
           });
         },
@@ -192,7 +242,43 @@
       transportLabel: "Standalone Engine",
       initialDashboard: engine.getDashboard(),
       getEvents: function (params) {
-        return wrapEngineCall(function () { return engine.getEvents(params); });
+        const p = params || {};
+        return wrapEngineCall(async function () {
+          if (p.live === true || p.live === "1" || p.live === "true") {
+            const cfg = p.llmConfig || getLlmConfig();
+            const ingestRes = await engine.ingestLiveNews({
+              q: p.q || "",
+              theme: p.theme && p.theme !== "all" ? p.theme : undefined,
+              sources: p.sources,
+              limit: p.limit,
+              browserOnly: true,
+              mode: p.mode || cfg.mode,
+              provider: p.provider || cfg.provider,
+              geminiApiKey: cfg.geminiApiKey,
+              openaiApiKey: cfg.openaiApiKey,
+              geminiModel: cfg.geminiModel,
+              openaiModel: cfg.openaiModel,
+              commit: true
+            });
+            const eventsResp = engine.getEvents({
+              q: p.q || "",
+              theme: p.theme || "all",
+              driver: p.driver || "all",
+              period: p.period || "all"
+            });
+            eventsResp.meta.live_fetch = {
+              fetched_articles: ingestRes.live_fetch ? ingestRes.live_fetch.fetched_articles : 0,
+              new_or_updated_events: Array.isArray(ingestRes.events) ? ingestRes.events.length : 0,
+              source_statuses: ingestRes.live_fetch ? ingestRes.live_fetch.source_statuses : [],
+              llm_provider_used: ingestRes.llm_provider_used || null,
+              llm_model_used: ingestRes.llm_model_used || null,
+              llm_fallback_reason: ingestRes.llm_fallback_reason || null,
+              fetched_at: ingestRes.live_fetch ? ingestRes.live_fetch.fetched_at : null
+            };
+            return eventsResp;
+          }
+          return engine.getEvents(p);
+        });
       },
       getDashboard: function () {
         return wrapEngineCall(function () { return engine.getDashboard(); });
@@ -200,11 +286,19 @@
       getTimeline: function () {
         return wrapEngineCall(function () { return engine.getTimeline(); });
       },
+      getConfig: function () {
+        return wrapEngineCall(function () { return engine.getConfig(); });
+      },
       postVote: function (body) {
         return wrapEngineCall(function () { return engine.postVote(body); });
       },
       classifyArticles: function (payload) {
         return wrapEngineCall(function () { return engine.classifyArticles(payload); });
+      },
+      ingestLiveNews: function (payload) {
+        return wrapEngineCall(function () {
+          return engine.ingestLiveNews(Object.assign({}, payload, { browserOnly: true }));
+        });
       },
       reset: function () {
         return wrapEngineCall(function () { return engine.reset(); });
@@ -224,6 +318,8 @@
       el.textContent = label;
       el.classList.toggle("standalone", !isLive);
     });
+    const noteEl = document.getElementById("liveStandaloneNote");
+    if (noteEl) noteEl.classList.toggle("hidden", isLive);
   }
 
   // ---------- Dashboard & Hero Rendering ----------
@@ -325,13 +421,16 @@
   // ---------- 9 Themes & Events API Integration ----------
 
   function populateThemeFilter() {
-    const select = document.getElementById("themeFilter");
-    while (select.options.length > 1) select.remove(1);
-    PdoomSchema.THEMES.forEach(function (t) {
-      const opt = document.createElement("option");
-      opt.value = t.id;
-      opt.textContent = t.name;
-      select.appendChild(opt);
+    ["themeFilter", "liveIngestTheme"].forEach(function (selectId) {
+      const select = document.getElementById(selectId);
+      if (!select) return;
+      while (select.options.length > 1) select.remove(1);
+      PdoomSchema.THEMES.forEach(function (t) {
+        const opt = document.createElement("option");
+        opt.value = t.id;
+        opt.textContent = t.name;
+        select.appendChild(opt);
+      });
     });
   }
 
@@ -430,11 +529,12 @@
             const srcLabel = ev.source && ev.source.label ? ev.source.label : "";
             const confLabel = ev.confidence && ev.confidence.label ? ev.confidence.label : "";
             const scoreTags = renderScoreTags(ev.scores) || "<span class=\"tag muted\">Neutraal</span>";
+            const liveBadge = ev.is_live === true ? "<span class=\"live-pill\">LIVE</span>" : "";
 
             return (
               "<div class=\"event-item\">" +
                 "<div>" +
-                  "<div class=\"event-title\">" + escapeHtml(ev.title) + "</div>" +
+                  "<div class=\"event-title\">" + liveBadge + escapeHtml(ev.title) + "</div>" +
                   "<div class=\"event-meta mono\">" + escapeHtml(ev.date_label || "") + " · " + escapeHtml(srcLabel) + " · Zekerheid: " + escapeHtml(confLabel) + "</div>" +
                   "<div class=\"event-rationale\">" + escapeHtml(ev.rationale || "") + "</div>" +
                   linksHtml +
@@ -494,13 +594,66 @@
     document.getElementById("apiJsonPreview").textContent = JSON.stringify(responseObj, null, 2);
   }
 
+  function formatProviderLabel(providerUsed) {
+    if (providerUsed === "gemini") return "Gemini";
+    if (providerUsed === "openai") return "OpenAI";
+    return "Simulator";
+  }
+
+  function renderLiveFetchBanner(liveMeta) {
+    const banner = document.getElementById("liveFetchBanner");
+    if (!banner) return;
+    if (!liveMeta) {
+      banner.classList.add("hidden");
+      banner.innerHTML = "";
+      return;
+    }
+
+    const statuses = Array.isArray(liveMeta.source_statuses) ? liveMeta.source_statuses : [];
+    const statusParts = statuses.map(function (st) {
+      const label = st.label || st.source || "Bron";
+      const cls = st.ok ? "ok" : "err";
+      const text = st.ok ? (label + ": " + (st.count || 0)) : (label + ": fout");
+      return "<span class=\"source-status-pill " + cls + "\" title=\"" + escapeHtml(st.error || "") + "\">" + escapeHtml(text) + "</span>";
+    }).join(" ");
+
+    const providerLabel = formatProviderLabel(liveMeta.llm_provider_used);
+    const fallbackNote = liveMeta.llm_fallback_reason
+      ? " <span style=\"color:var(--color-basic-5);\">(" + escapeHtml(liveMeta.llm_fallback_reason) + ")</span>"
+      : "";
+
+    banner.innerHTML =
+      "<div style=\"display:flex; align-items:center; gap:8px; flex-wrap:wrap;\">" +
+        "<span class=\"live-pill\">LIVE INGEST</span>" +
+        "<span class=\"mono\">" + (liveMeta.fetched_articles || 0) + " artikelen -> " + (liveMeta.new_or_updated_events || 0) + " geclusterde dossiers</span>" +
+        "<span class=\"tag gov\">LLM: " + escapeHtml(providerLabel) + "</span>" +
+        fallbackNote +
+        statusParts +
+      "</div>" +
+      "<button type=\"button\" id=\"closeLiveBannerBtn\" class=\"chip-btn\">Sluit</button>";
+
+    banner.classList.remove("hidden");
+    const closeBtn = document.getElementById("closeLiveBannerBtn");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", function () {
+        banner.classList.add("hidden");
+      });
+    }
+  }
+
   // Fetch filtered events from /api/events, hydrate currentDrivers, and refresh dashboard + themes.
-  async function renderThemes() {
+  async function renderThemes(extraParams) {
+    const extra = extraParams || {};
+    const llmCfg = getLlmConfig();
     const params = {
       q: document.getElementById("searchInput").value.trim(),
       theme: document.getElementById("themeFilter").value,
       driver: document.getElementById("driverFilter").value,
-      period: document.getElementById("periodFilter").value
+      period: document.getElementById("periodFilter").value,
+      live: Boolean(extra.live),
+      mode: extra.live ? llmCfg.mode : undefined,
+      provider: extra.live ? llmCfg.provider : undefined,
+      llmConfig: llmCfg
     };
     const path = buildEventsQuery(params);
     latestQueryString = "GET " + path;
@@ -514,6 +667,12 @@
       }
       if (res.data.meta && res.data.meta.last_updated) {
         document.getElementById("lastUpdatedLabel").textContent = formatDutchDateShort(res.data.meta.last_updated);
+      }
+      if (extra.live && res.data.meta && res.data.meta.live_fetch) {
+        renderLiveFetchBanner(res.data.meta.live_fetch);
+        latestEvents.forEach(function (ev) {
+          if (ev.is_live && ev.theme) openThemes.add(ev.theme);
+        });
       }
       updateApiStatusBar(latestEvents, latestEventsResponse, latestQueryString);
       renderDashboard();
@@ -759,7 +918,53 @@
     renderDashboard();
   }
 
-  // ---------- Pipeline Lab & API Explorer ----------
+  // ---------- Pipeline Lab, Live Ingest & API Explorer ----------
+
+  async function loadServerConfig() {
+    const res = await apiClient.getConfig();
+    if (!res.ok || !res.data) return;
+    serverConfig = res.data;
+
+    const statusWrap = document.getElementById("serverKeyStatus");
+    if (statusWrap) {
+      const gOk = Boolean(serverConfig.has_server_gemini_key);
+      const oOk = Boolean(serverConfig.has_server_openai_key);
+      statusWrap.innerHTML =
+        "<span class=\"source-status-pill " + (gOk ? "ok" : "") + "\">Server Gemini .env: " + (gOk ? "actief" : "niet ingesteld") + "</span>" +
+        "<span class=\"source-status-pill " + (oOk ? "ok" : "") + "\">Server OpenAI .env: " + (oOk ? "actief" : "niet ingesteld") + "</span>";
+    }
+
+    if (serverConfig.default_models) {
+      const gInput = document.getElementById("geminiModelName");
+      const oInput = document.getElementById("openaiModelName");
+      if (gInput && !gInput.value && serverConfig.default_models.gemini) {
+        gInput.value = serverConfig.default_models.gemini;
+      }
+      if (oInput && !oInput.value && serverConfig.default_models.openai) {
+        oInput.value = serverConfig.default_models.openai;
+      }
+    }
+  }
+
+  function renderLiveSourceStatuses(statuses) {
+    const wrap = document.getElementById("liveSourceStatuses");
+    if (!wrap) return;
+    const list = Array.isArray(statuses) ? statuses : [];
+    if (list.length === 0) {
+      wrap.innerHTML = "";
+      return;
+    }
+
+    wrap.innerHTML = list.map(function (st) {
+      const label = st.label || st.source || "Bron";
+      if (st.skipped) {
+        return "<span class=\"source-status-pill\" title=\"" + escapeHtml(st.error || "Browser CORS") + "\">" + escapeHtml(label) + ": overgeslagen (CORS)</span>";
+      }
+      const cls = st.ok ? "ok" : "err";
+      const detail = st.ok ? (st.count || 0) + " artikelen" : ("fout: " + (st.error || "onbekend"));
+      return "<span class=\"source-status-pill " + cls + "\">" + escapeHtml(label + " -> " + detail) + "</span>";
+    }).join("");
+  }
 
   function renderPresetButtons() {
     const wrap = document.getElementById("presetBatchButtons");
@@ -870,7 +1075,10 @@
 
       return (
         "<div class=\"cluster-card\" style=\"background:var(--color-basic-1);\">" +
-          "<div style=\"font-weight:700; font-size:15px;\">" + escapeHtml(ev.title) + "</div>" +
+          "<div style=\"font-weight:700; font-size:15px;\">" +
+            (ev.is_live ? "<span class=\"live-pill\">LIVE</span>" : "") +
+            escapeHtml(ev.title) +
+          "</div>" +
           "<div class=\"mono\" style=\"font-size:12px; color:var(--color-basic-5); margin:4px 0 8px;\">" +
             "Thema: " + escapeHtml(ev.theme) + " · " +
             "Confidence: " + escapeHtml(conf.label || "") + " · " +
@@ -884,16 +1092,23 @@
       );
     }).join("");
 
+    const liveInfoHtml = data.live_fetch
+      ? "<li><strong>Live Fetch:</strong> " + (data.live_fetch.fetched_articles || 0) + " artikelen opgehaald (query: <span class=\"mono\">" + escapeHtml(data.live_fetch.query_used || "") + "</span>).</li>"
+      : "";
+    const providerLabel = formatProviderLabel(data.llm_provider_used);
+    const modelLabel = data.llm_model_used ? " (" + escapeHtml(data.llm_model_used) + ")" : "";
+    const fallbackHtml = data.llm_fallback_reason ? " - " + escapeHtml(data.llm_fallback_reason) : "";
+
     content.innerHTML =
       "<ul style=\"font-size:13.5px; color:var(--color-basic-4); padding-left:18px; margin:8px 0 12px;\">" +
-        "<li><strong>URL-deduplicatie:</strong> " + data.deduplicated_count + " unieke artikelen behouden, " + data.duplicate_urls_removed + " duplicaten verwijderd.</li>" +
+        liveInfoHtml +
+        "<li><strong>LLM-provider:</strong> " + escapeHtml(providerLabel) + modelLabel + fallbackHtml + "</li>" +
+        "<li><strong>URL-deduplicatie:</strong> " + (data.deduplicated_count || 0) + " unieke artikelen behouden, " + (data.duplicate_urls_removed || 0) + " duplicaten verwijderd.</li>" +
         "<li><strong>72u Event-clustering:</strong> " + clusters.length + " cluster(s) gevormd en geclassificeerd via 3 onafhankelijke LLM-runs.</li>" +
         "<li><strong>Verschuiving current_drivers:</strong> <span class=\"tag-row\" style=\"margin-top:4px;\">" + driverShiftHtml + "</span></li>" +
       "</ul>" +
-      "<div class=\"form-label\">Gevormde 72u clusters</div>" +
-      clustersHtml +
-      "<div class=\"form-label\" style=\"margin-top:14px;\">3-Run JSON-uitkomsten &amp; deterministische mediaan</div>" +
-      eventsHtml;
+      (clustersHtml ? "<div class=\"form-label\">Gevormde 72u clusters</div>" + clustersHtml : "") +
+      (eventsHtml ? "<div class=\"form-label\" style=\"margin-top:14px;\">3-Run JSON-uitkomsten &amp; deterministische mediaan</div>" + eventsHtml : "");
   }
 
   async function runPipelineAction() {
@@ -908,17 +1123,17 @@
     }
 
     const commit = document.getElementById("commitToLiveCheck").checked;
-    const apiKey = document.getElementById("llmApiKey").value.trim();
-    const model = document.getElementById("llmModelName").value.trim();
-    const isLiveMode = pipelineMode === "gemini" || pipelineMode === "openai";
+    const llmCfg = getLlmConfig();
     const beforeDrivers = { ...currentDrivers };
 
     const payload = {
       articles: queuedArticles,
-      mode: isLiveMode ? "live" : "simulator",
-      provider: isLiveMode ? pipelineMode : undefined,
-      apiKey: isLiveMode ? apiKey : undefined,
-      model: isLiveMode ? model : undefined,
+      mode: llmCfg.mode,
+      provider: llmCfg.provider,
+      geminiApiKey: llmCfg.geminiApiKey,
+      openaiApiKey: llmCfg.openaiApiKey,
+      geminiModel: llmCfg.geminiModel,
+      openaiModel: llmCfg.openaiModel,
       commit: commit
     };
 
@@ -933,6 +1148,74 @@
         errBox.textContent = res.data && res.data.error ? res.data.error : "Pipeline-aanroep mislukt.";
         errBox.classList.remove("hidden");
         return;
+      }
+
+      const afterDrivers = res.data.meta && res.data.meta.current_drivers
+        ? res.data.meta.current_drivers
+        : beforeDrivers;
+
+      if (commit && res.data.meta && res.data.meta.current_drivers) {
+        currentDrivers = { ...res.data.meta.current_drivers };
+        await renderThemes();
+      }
+      renderPipelineResults(res.data, beforeDrivers, afterDrivers);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prevText;
+    }
+  }
+
+  async function runLiveIngestAction() {
+    const errBox = document.getElementById("pipelineErrorBox");
+    errBox.classList.add("hidden");
+    errBox.textContent = "";
+
+    const selectedSources = [];
+    document.querySelectorAll("[data-live-source]:checked").forEach(function (cb) {
+      selectedSources.push(cb.getAttribute("data-live-source"));
+    });
+
+    if (selectedSources.length === 0) {
+      errBox.textContent = "Selecteer minstens 1 live nieuwsbron.";
+      errBox.classList.remove("hidden");
+      return;
+    }
+
+    const query = document.getElementById("liveIngestQuery").value.trim();
+    const themeVal = document.getElementById("liveIngestTheme").value;
+    const limitVal = Math.max(1, Math.min(20, parseInt(document.getElementById("liveIngestLimit").value, 10) || 5));
+    const commit = document.getElementById("commitToLiveCheck").checked;
+    const llmCfg = getLlmConfig();
+    const beforeDrivers = { ...currentDrivers };
+
+    const btn = document.getElementById("runLiveIngestBtn");
+    btn.disabled = true;
+    const prevText = btn.textContent;
+    btn.textContent = "Live nieuws ophalen & classificeren...";
+
+    try {
+      const res = await apiClient.ingestLiveNews({
+        q: query,
+        theme: themeVal !== "all" ? themeVal : undefined,
+        sources: selectedSources,
+        limit: limitVal,
+        mode: llmCfg.mode,
+        provider: llmCfg.provider,
+        geminiApiKey: llmCfg.geminiApiKey,
+        openaiApiKey: llmCfg.openaiApiKey,
+        geminiModel: llmCfg.geminiModel,
+        openaiModel: llmCfg.openaiModel,
+        commit: commit
+      });
+
+      if (!res.ok || !res.data) {
+        errBox.textContent = res.data && res.data.error ? res.data.error : "Live ingest mislukt.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      if (res.data.live_fetch && Array.isArray(res.data.live_fetch.source_statuses)) {
+        renderLiveSourceStatuses(res.data.live_fetch.source_statuses);
       }
 
       const afterDrivers = res.data.meta && res.data.meta.current_drivers
@@ -965,6 +1248,8 @@
     document.getElementById("voteConfirmation").classList.add("hidden");
     document.getElementById("pipelineResultsPanel").classList.add("hidden");
     document.getElementById("pipelineErrorBox").classList.add("hidden");
+    renderLiveFetchBanner(null);
+    renderLiveSourceStatuses([]);
 
     const dash = await apiClient.getDashboard();
     if (dash.ok && dash.data) {
@@ -995,6 +1280,21 @@
     if (kind === "events") {
       endpointText = "GET /api/events";
       res = await apiClient.getEvents({});
+    } else if (kind === "events_live") {
+      const llmCfg = getLlmConfig();
+      endpointText = "GET /api/events?live=1&limit=3";
+      res = await apiClient.getEvents({ live: true, limit: 3, mode: llmCfg.mode, llmConfig: llmCfg });
+      if (res.ok && res.data && res.data.meta) {
+        if (res.data.meta.current_drivers) {
+          currentDrivers = { ...res.data.meta.current_drivers };
+        }
+        renderDashboard();
+        renderThemesFromEvents(res.data.events || []);
+        if (res.data.meta.live_fetch) {
+          renderLiveFetchBanner(res.data.meta.live_fetch);
+          renderLiveSourceStatuses(res.data.meta.live_fetch.source_statuses);
+        }
+      }
     } else if (kind === "dashboard") {
       endpointText = "GET /api/dashboard";
       res = await apiClient.getDashboard();
@@ -1033,7 +1333,10 @@
 
     if (tab === "verloop") refreshAndRenderTimeline();
     if (tab === "methode") renderSimulator();
-    if (tab === "pipeline") loadSchemaViewer();
+    if (tab === "pipeline") {
+      loadSchemaViewer();
+      loadServerConfig();
+    }
   }
 
   function renderFooterTeam() {
@@ -1085,7 +1388,22 @@
 
     document.getElementById("searchInput").addEventListener("input", scheduleRenderThemes);
     ["themeFilter", "driverFilter", "periodFilter"].forEach(function (id) {
-      document.getElementById(id).addEventListener("change", renderThemes);
+      document.getElementById(id).addEventListener("change", function () {
+        renderThemes();
+      });
+    });
+
+    document.getElementById("liveSearchBtn").addEventListener("click", async function () {
+      const btn = this;
+      btn.disabled = true;
+      const prev = btn.textContent;
+      btn.textContent = "Live nieuws ophalen...";
+      try {
+        await renderThemes({ live: true });
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prev;
+      }
     });
 
     document.getElementById("apiJsonToggleBtn").addEventListener("click", function () {
@@ -1155,7 +1473,7 @@
 
     document.getElementById("resetVotesBtn").addEventListener("click", resetAllToSeed);
 
-    // Pipeline Lab bindings
+    // Pipeline Lab & Live Ingest bindings
     document.getElementById("manualArticleForm").addEventListener("submit", function (e) {
       e.preventDefault();
       const article = {
@@ -1179,24 +1497,7 @@
       renderArticleQueue();
     });
 
-    document.querySelectorAll("[data-pipeline-mode]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        pipelineMode = btn.getAttribute("data-pipeline-mode");
-        document.querySelectorAll("[data-pipeline-mode]").forEach(function (b) {
-          b.classList.toggle("active", b === btn);
-        });
-        const liveFields = document.getElementById("liveLlmFields");
-        const isLive = pipelineMode === "gemini" || pipelineMode === "openai";
-        liveFields.classList.toggle("hidden", !isLive);
-        const modelInput = document.getElementById("llmModelName");
-        if (pipelineMode === "gemini" && (!modelInput.value || modelInput.value === "gpt-4o-mini")) {
-          modelInput.value = "gemini-2.5-flash";
-        } else if (pipelineMode === "openai" && (!modelInput.value || modelInput.value === "gemini-2.5-flash")) {
-          modelInput.value = "gpt-4o-mini";
-        }
-      });
-    });
-
+    document.getElementById("runLiveIngestBtn").addEventListener("click", runLiveIngestAction);
     document.getElementById("runPipelineBtn").addEventListener("click", runPipelineAction);
     document.getElementById("resetPipelineBtn").addEventListener("click", resetAllToSeed);
     document.getElementById("refreshSchemaBtn").addEventListener("click", loadSchemaViewer);
@@ -1228,6 +1529,7 @@
 
     renderDashboard();
     renderSimulator();
+    await loadServerConfig();
     await renderThemes();
     await refreshAndRenderTimeline();
     await loadSchemaViewer();
